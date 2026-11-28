@@ -10,15 +10,15 @@ namespace BlackIceGPUTemp.Tray
 {
     internal sealed class TemperatureHistoryForm : Form
     {
-        private const int InitialWidth = 800;
-        private const int InitialHeight = 400;
+        private const int InitialWidth = 400;
+        private const int InitialHeight = 200;
 
-        private const int MarginLeft = 60;
+        private const int MarginLeft = 8;
         private const int MarginRight = 20;
         private const int MarginTop = 20;
-        private const int MarginBottom = 40;
+        private const int MarginBottom = 10;
 
-        private const int YAxisLabelWidth = 50;
+        private const int YAxisLabelWidth = 42;
         private const int XAxisLabelHeight = 30;
 
         private const int GridLineCount = 5;
@@ -38,7 +38,7 @@ namespace BlackIceGPUTemp.Tray
         {
             _historyBuffer = historyBuffer ?? throw new ArgumentNullException(nameof(historyBuffer));
 
-            Text = "GPU Temperature History";
+            Text = "Black Ice GPU Temp";
             Size = new System.Drawing.Size(InitialWidth, InitialHeight);
             ShowInTaskbar = true;
             TopMost = false;
