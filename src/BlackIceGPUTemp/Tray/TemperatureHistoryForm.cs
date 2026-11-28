@@ -167,8 +167,7 @@ namespace BlackIceGPUTemp.Tray
                     graphics.DrawLine(pen, x, chartRect.Bottom, x, chartRect.Bottom + 5);
 
                     var timeOffset = TimeSpan.FromMinutes(TemperatureHistoryChartCalculator.VisibleRangeMinutes) * (GridLineCount - i) / GridLineCount;
-                    var labelTime = now - timeOffset;
-                    var label = $"-{labelTime.TotalMinutes:F0}min";
+                    var label = $"-{timeOffset.TotalMinutes:F0}min";
                     if (i == GridLineCount)
                     {
                         label = "Now";
