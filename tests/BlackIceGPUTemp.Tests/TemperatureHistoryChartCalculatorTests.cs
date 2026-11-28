@@ -278,5 +278,236 @@ namespace BlackIceGPUTemp.Tests
             Assert.Equal(20.0f, TemperatureHistoryChartCalculator.ScaleForDpi(10.0f, 192f));
             Assert.Equal(200.0f, TemperatureHistoryChartCalculator.ScaleForDpi(100.0f, 192f));
         }
+
+        [Fact]
+        public void CalculateVisibleTimeRange_EmptyHistory_ReturnsMinimumRange()
+        {
+            var snapshot = new List<TemperatureHistorySample>();
+            var now = TimeSpan.FromMinutes(100);
+
+            var range = TemperatureHistoryChartCalculator.CalculateVisibleTimeRange(snapshot, now);
+
+            Assert.Equal(TimeSpan.FromMinutes(TemperatureHistoryChartCalculator.MinVisibleRangeMinutes), range);
+        }
+
+        [Fact]
+        public void CalculateVisibleTimeRange_SingleSample_ReturnsMinimumRange()
+        {
+            var snapshot = new List<TemperatureHistorySample>
+            {
+                CreateSample(100, 65.0)
+            };
+            var now = TimeSpan.FromMinutes(100);
+
+            var range = TemperatureHistoryChartCalculator.CalculateVisibleTimeRange(snapshot, now);
+
+            Assert.Equal(TimeSpan.FromMinutes(TemperatureHistoryChartCalculator.MinVisibleRangeMinutes), range);
+        }
+
+        [Fact]
+        public void CalculateVisibleTimeRange_SeveralSeconds_ReturnsMinimumRange()
+        {
+            var snapshot = new List<TemperatureHistorySample>
+            {
+                CreateSample(99.5, 60.0),
+                CreateSample(100.0, 65.0)
+            };
+            var now = TimeSpan.FromMinutes(100);
+
+            var range = TemperatureHistoryChartCalculator.CalculateVisibleTimeRange(snapshot, now);
+
+            Assert.Equal(TimeSpan.FromMinutes(TemperatureHistoryChartCalculator.MinVisibleRangeMinutes), range);
+        }
+
+        [Fact]
+        public void CalculateVisibleTimeRange_SeveralMinutes_ReturnsActualRange()
+        {
+            var snapshot = new List<TemperatureHistorySample>
+            {
+                CreateSample(90, 60.0),
+                CreateSample(95, 65.0),
+                CreateSample(100, 70.0)
+            };
+            var now = TimeSpan.FromMinutes(100);
+
+            var range = TemperatureHistoryChartCalculator.CalculateVisibleTimeRange(snapshot, now);
+
+            Assert.Equal(TimeSpan.FromMinutes(10), range);
+        }
+
+        [Fact]
+        public void CalculateVisibleTimeRange_Over100Minutes_CappedAtMaximum()
+        {
+            var snapshot = new List<TemperatureHistorySample>
+            {
+                CreateSample(0, 50.0),
+                CreateSample(50, 60.0),
+                CreateSample(100, 70.0)
+            };
+            var now = TimeSpan.FromMinutes(100);
+
+            var range = TemperatureHistoryChartCalculator.CalculateVisibleTimeRange(snapshot, now);
+
+            Assert.Equal(TimeSpan.FromMinutes(TemperatureHistoryChartCalculator.MaxVisibleRangeMinutes), range);
+        }
+
+        [Fact]
+        public void CalculateVisibleTimeRange_Exactly100Minutes_Returns100Minutes()
+        {
+            var snapshot = new List<TemperatureHistorySample>
+            {
+                CreateSample(0, 50.0),
+                CreateSample(100, 70.0)
+            };
+            var now = TimeSpan.FromMinutes(100);
+
+            var range = TemperatureHistoryChartCalculator.CalculateVisibleTimeRange(snapshot, now);
+
+            Assert.Equal(TimeSpan.FromMinutes(100), range);
+        }
+
+        [Fact]
+        public void GetVisibleSamples_EmptyHistory_ReturnsEmptyWithDynamicRange()
+        {
+            var now = TimeSpan.FromMinutes(10);
+            var snapshot = new List<TemperatureHistorySample>();
+
+            var visible = TemperatureHistoryChartCalculator.GetVisibleSamples(snapshot, now).ToList();
+
+            Assert.Empty(visible);
+        }
+
+        [Fact]
+        public void GetVisibleSamples_SingleSample_ReturnsThatSample()
+        {
+            var now = TimeSpan.FromMinutes(100);
+            var snapshot = new List<TemperatureHistorySample>
+            {
+                CreateSample(100, 65.0)
+            };
+
+            var visible = TemperatureHistoryChartCalculator.GetVisibleSamples(snapshot, now).ToList();
+
+            Assert.Single(visible);
+            Assert.Equal(100, visible[0].MonotonicTimestamp.TotalMinutes);
+        }
+
+        [Fact]
+        public void GetVisibleSamples_ShortHistory_ReturnsAllSamples()
+        {
+            var now = TimeSpan.FromMinutes(10);
+            var snapshot = new List<TemperatureHistorySample>
+            {
+                CreateSample(5, 60.0),
+                CreateSample(7, 65.0),
+                CreateSample(10, 70.0)
+            };
+
+            var visible = TemperatureHistoryChartCalculator.GetVisibleSamples(snapshot, now).ToList();
+
+            Assert.Equal(3, visible.Count);
+        }
+
+        [Fact]
+        public void GetVisibleSamples_LongHistory_ReturnsLast100Minutes()
+        {
+            var now = TimeSpan.FromMinutes(200);
+            var snapshot = new List<TemperatureHistorySample>
+            {
+                CreateSample(50, 50.0),
+                CreateSample(100, 60.0),
+                CreateSample(150, 70.0),
+                CreateSample(200, 80.0)
+            };
+
+            var visible = TemperatureHistoryChartCalculator.GetVisibleSamples(snapshot, now).ToList();
+
+            Assert.Equal(3, visible.Count);
+            Assert.Equal(100, visible[0].MonotonicTimestamp.TotalMinutes);
+        }
+
+        [Fact]
+        public void MapSampleToPoint_DynamicRange_MapsStartToLeftEdge()
+        {
+            var chartRect = new System.Drawing.Rectangle(100, 50, 600, 300);
+            var snapshot = new List<TemperatureHistorySample>
+            {
+                CreateSample(90, 50.0),
+                CreateSample(100, 70.0)
+            };
+            var now = TimeSpan.FromMinutes(100);
+            var timeRange = TemperatureHistoryChartCalculator.CalculateVisibleTimeRange(snapshot, now);
+            var cutoff = now - timeRange;
+            var minTemp = 50.0f;
+            var maxTemp = 70.0f;
+
+            var sample = CreateSample(90, 50.0);
+            var point = TemperatureHistoryChartCalculator.MapSampleToPoint(sample, chartRect, cutoff, timeRange, minTemp, maxTemp);
+
+            Assert.True(point.HasValue);
+            Assert.Equal(chartRect.Left, point.Value.X, 1);
+        }
+
+        [Fact]
+        public void MapSampleToPoint_DynamicRange_MapsEndToRightEdge()
+        {
+            var chartRect = new System.Drawing.Rectangle(100, 50, 600, 300);
+            var snapshot = new List<TemperatureHistorySample>
+            {
+                CreateSample(90, 50.0),
+                CreateSample(100, 70.0)
+            };
+            var now = TimeSpan.FromMinutes(100);
+            var timeRange = TemperatureHistoryChartCalculator.CalculateVisibleTimeRange(snapshot, now);
+            var cutoff = now - timeRange;
+            var minTemp = 50.0f;
+            var maxTemp = 70.0f;
+
+            var sample = CreateSample(100, 70.0);
+            var point = TemperatureHistoryChartCalculator.MapSampleToPoint(sample, chartRect, cutoff, timeRange, minTemp, maxTemp);
+
+            Assert.True(point.HasValue);
+            Assert.Equal(chartRect.Right, point.Value.X, 1);
+        }
+
+        [Fact]
+        public void MapSampleToPoint_MinimumRange_MapsCorrectly()
+        {
+            var chartRect = new System.Drawing.Rectangle(100, 50, 600, 300);
+            var snapshot = new List<TemperatureHistorySample>
+            {
+                CreateSample(99.9, 65.0)
+            };
+            var now = TimeSpan.FromMinutes(100);
+            var timeRange = TemperatureHistoryChartCalculator.CalculateVisibleTimeRange(snapshot, now);
+            var cutoff = now - timeRange;
+            var minTemp = 60.0f;
+            var maxTemp = 70.0f;
+
+            var sample = CreateSample(99.9, 65.0);
+            var point = TemperatureHistoryChartCalculator.MapSampleToPoint(sample, chartRect, cutoff, timeRange, minTemp, maxTemp);
+
+            Assert.True(point.HasValue);
+            Assert.Equal(chartRect.Left + 540.0f, point.Value.X, 2);
+        }
+
+        [Fact]
+        public void GetVisibleSamples_WithGapSamples_PreservesGaps()
+        {
+            var now = TimeSpan.FromMinutes(100);
+            var snapshot = new List<TemperatureHistorySample>
+            {
+                CreateSample(90, 50.0),
+                CreateSample(95, null),
+                CreateSample(100, 70.0)
+            };
+
+            var visible = TemperatureHistoryChartCalculator.GetVisibleSamples(snapshot, now).ToList();
+
+            Assert.Equal(3, visible.Count);
+            Assert.True(visible[0].TemperatureCelsius.HasValue);
+            Assert.False(visible[1].TemperatureCelsius.HasValue);
+            Assert.True(visible[2].TemperatureCelsius.HasValue);
+        }
     }
 }
