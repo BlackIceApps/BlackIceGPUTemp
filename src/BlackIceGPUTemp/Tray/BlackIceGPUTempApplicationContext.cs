@@ -7,6 +7,7 @@ using Timer = System.Windows.Forms.Timer;
 using BlackIceGPUTemp.Logging;
 using BlackIceGPUTemp.Monitoring;
 using BlackIceGPUTemp.Monitoring.Abstractions;
+using BlackIceGPUTemp.Monitoring.History;
 using BlackIceGPUTemp.Settings;
 
 namespace BlackIceGPUTemp.Tray
@@ -31,6 +32,7 @@ namespace BlackIceGPUTemp.Tray
         private readonly GpuInitializationCoordinator _initializationCoordinator;
         private readonly IconTextColorSettingsStore _iconTextColorStore;
         private readonly TemperatureHistoryForm _temperatureHistoryForm;
+        private readonly TemperatureHistoryBuffer _historyBuffer;
         private bool _initializationFailed = false;
         private Color _iconTextColor = Color.White;
         private string _lastRenderedText = "--";
@@ -82,6 +84,8 @@ namespace BlackIceGPUTemp.Tray
                 ex => Logger.LogError("Monitoring display update failed", ex));
 
             _temperatureHistoryForm = new TemperatureHistoryForm();
+
+            _historyBuffer = new TemperatureHistoryBuffer(new StopwatchClock());
 
             var initToken = _cancellationTokenSource.Token;
             _trayMenu = new TrayMenu(_uiDispatcher.Handle);
@@ -286,7 +290,8 @@ namespace BlackIceGPUTemp.Tray
                 ex => Logger.LogError("Error reading temperature", ex),
                 providerId,
                 deviceId,
-                deviceName);
+                deviceName,
+                _historyBuffer);
 
             InvokeOnUiThreadSync(() =>
             {

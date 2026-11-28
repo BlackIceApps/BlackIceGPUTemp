@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Threading;
 using BlackIceGPUTemp.Monitoring;
 using BlackIceGPUTemp.Monitoring.Abstractions;
+using BlackIceGPUTemp.Monitoring.History;
 using BlackIceGPUTemp.Tray;
 using Xunit;
 
@@ -24,6 +25,22 @@ namespace BlackIceGPUTemp.Tests
             _updateTooltip = text => _tooltipResults.Add(text);
             _updateIcon = text => _iconResults.Add(text);
             _reportError = ex => _reportedErrors.Add(ex);
+        }
+
+        private sealed class FakeClock : IClock
+        {
+            private TimeSpan _elapsed;
+
+            public TimeSpan Elapsed => _elapsed;
+
+            public void Advance(TimeSpan delta)
+            {
+                if (delta < TimeSpan.Zero)
+                {
+                    throw new ArgumentOutOfRangeException(nameof(delta), "Cannot advance clock backwards.");
+                }
+                _elapsed += delta;
+            }
         }
 
         private class FakeGpuDevice : IGpuDevice
@@ -52,12 +69,13 @@ namespace BlackIceGPUTemp.Tests
 
         private MonitoringReadCycle CreateCycle(
             HardwareMonitorService monitorService,
+            TemperatureHistoryBuffer historyBuffer,
             string providerId = "test-provider",
             string deviceId = "test-device",
             string deviceName = "Test GPU")
         {
             var displayUpdater = new MonitoringDisplayUpdater(_dispatcher, _updateTooltip, _updateIcon, _reportError);
-            return new MonitoringReadCycle(monitorService, displayUpdater, _reportError, providerId, deviceId, deviceName);
+            return new MonitoringReadCycle(monitorService, displayUpdater, _reportError, providerId, deviceId, deviceName, historyBuffer);
         }
 
         private HardwareMonitorService CreateMonitorService(Func<CancellationToken, (bool success, TemperatureReading? reading, string? error)> readFunc)
@@ -76,8 +94,11 @@ namespace BlackIceGPUTemp.Tests
         {
             var reading = CreateReading(65.5);
             var monitorService = CreateMonitorService(_ => (true, reading, null));
-            var cycle = CreateCycle(monitorService);
+            var clock = new FakeClock();
+            var historyBuffer = new TemperatureHistoryBuffer(clock);
+            var cycle = CreateCycle(monitorService, historyBuffer);
 
+            clock.Advance(TimeSpan.FromMinutes(10));
             cycle.Execute(CancellationToken.None, () => false);
 
             Assert.Single(_tooltipResults);
@@ -85,14 +106,22 @@ namespace BlackIceGPUTemp.Tests
             Assert.Equal("Test GPU: 66°C", _tooltipResults[0]);
             Assert.Equal("66", _iconResults[0]);
             Assert.Empty(_reportedErrors);
+
+            var snapshot = historyBuffer.GetSnapshot();
+            Assert.Single(snapshot);
+            Assert.Equal(65.5, snapshot[0].TemperatureCelsius);
+            Assert.Equal(TimeSpan.FromMinutes(10), snapshot[0].MonotonicTimestamp);
         }
 
         [Fact]
         public void Execute_FailedReadWithErrorMessage_UpdatesTooltipWithErrorAndDashIcon()
         {
             var monitorService = CreateMonitorService(_ => (false, null, "Device not found"));
-            var cycle = CreateCycle(monitorService);
+            var clock = new FakeClock();
+            var historyBuffer = new TemperatureHistoryBuffer(clock);
+            var cycle = CreateCycle(monitorService, historyBuffer);
 
+            clock.Advance(TimeSpan.FromMinutes(10));
             cycle.Execute(CancellationToken.None, () => false);
 
             Assert.Single(_tooltipResults);
@@ -100,14 +129,22 @@ namespace BlackIceGPUTemp.Tests
             Assert.Equal("Test GPU: Device not found", _tooltipResults[0]);
             Assert.Equal("--", _iconResults[0]);
             Assert.Empty(_reportedErrors);
+
+            var snapshot = historyBuffer.GetSnapshot();
+            Assert.Single(snapshot);
+            Assert.Null(snapshot[0].TemperatureCelsius);
+            Assert.Equal(TimeSpan.FromMinutes(10), snapshot[0].MonotonicTimestamp);
         }
 
         [Fact]
         public void Execute_FailedReadWithoutErrorMessage_UpdatesTooltipUnavailableAndDashIcon()
         {
             var monitorService = CreateMonitorService(_ => (false, null, ""));
-            var cycle = CreateCycle(monitorService);
+            var clock = new FakeClock();
+            var historyBuffer = new TemperatureHistoryBuffer(clock);
+            var cycle = CreateCycle(monitorService, historyBuffer);
 
+            clock.Advance(TimeSpan.FromMinutes(10));
             cycle.Execute(CancellationToken.None, () => false);
 
             Assert.Single(_tooltipResults);
@@ -115,14 +152,21 @@ namespace BlackIceGPUTemp.Tests
             Assert.Equal("Test GPU: Failed to read temperature from device.", _tooltipResults[0]);
             Assert.Equal("--", _iconResults[0]);
             Assert.Empty(_reportedErrors);
+
+            var snapshot = historyBuffer.GetSnapshot();
+            Assert.Single(snapshot);
+            Assert.Null(snapshot[0].TemperatureCelsius);
         }
 
         [Fact]
         public void Execute_FailedReadWithNullError_UpdatesTooltipUnavailableAndDashIcon()
         {
             var monitorService = CreateMonitorService(_ => (false, null, null));
-            var cycle = CreateCycle(monitorService);
+            var clock = new FakeClock();
+            var historyBuffer = new TemperatureHistoryBuffer(clock);
+            var cycle = CreateCycle(monitorService, historyBuffer);
 
+            clock.Advance(TimeSpan.FromMinutes(10));
             cycle.Execute(CancellationToken.None, () => false);
 
             Assert.Single(_tooltipResults);
@@ -130,14 +174,21 @@ namespace BlackIceGPUTemp.Tests
             Assert.Equal("Test GPU: Failed to read temperature from device.", _tooltipResults[0]);
             Assert.Equal("--", _iconResults[0]);
             Assert.Empty(_reportedErrors);
+
+            var snapshot = historyBuffer.GetSnapshot();
+            Assert.Single(snapshot);
+            Assert.Null(snapshot[0].TemperatureCelsius);
         }
 
         [Fact]
         public void Execute_FailedReadWithWhitespaceError_UpdatesTooltipUnavailableAndDashIcon()
         {
             var monitorService = CreateMonitorService(_ => (false, null, "   "));
-            var cycle = CreateCycle(monitorService);
+            var clock = new FakeClock();
+            var historyBuffer = new TemperatureHistoryBuffer(clock);
+            var cycle = CreateCycle(monitorService, historyBuffer);
 
+            clock.Advance(TimeSpan.FromMinutes(10));
             cycle.Execute(CancellationToken.None, () => false);
 
             Assert.Single(_tooltipResults);
@@ -145,6 +196,10 @@ namespace BlackIceGPUTemp.Tests
             Assert.Equal("Test GPU: Failed to read temperature from device.", _tooltipResults[0]);
             Assert.Equal("--", _iconResults[0]);
             Assert.Empty(_reportedErrors);
+
+            var snapshot = historyBuffer.GetSnapshot();
+            Assert.Single(snapshot);
+            Assert.Null(snapshot[0].TemperatureCelsius);
         }
 
         [Fact]
@@ -152,8 +207,11 @@ namespace BlackIceGPUTemp.Tests
         {
             var exception = new InvalidOperationException("Hardware failure");
             var monitorService = CreateMonitorService(_ => throw exception);
-            var cycle = CreateCycle(monitorService);
+            var clock = new FakeClock();
+            var historyBuffer = new TemperatureHistoryBuffer(clock);
+            var cycle = CreateCycle(monitorService, historyBuffer);
 
+            clock.Advance(TimeSpan.FromMinutes(10));
             cycle.Execute(CancellationToken.None, () => false);
 
             Assert.Single(_tooltipResults);
@@ -162,6 +220,10 @@ namespace BlackIceGPUTemp.Tests
             Assert.Equal("--", _iconResults[0]);
             Assert.Single(_reportedErrors);
             Assert.Same(exception, _reportedErrors[0]);
+
+            var snapshot = historyBuffer.GetSnapshot();
+            Assert.Single(snapshot);
+            Assert.Null(snapshot[0].TemperatureCelsius);
         }
 
         [Fact]
@@ -174,7 +236,9 @@ namespace BlackIceGPUTemp.Tests
                 ct.ThrowIfCancellationRequested();
                 return (true, CreateReading(), null);
             });
-            var cycle = CreateCycle(monitorService);
+            var clock = new FakeClock();
+            var historyBuffer = new TemperatureHistoryBuffer(clock);
+            var cycle = CreateCycle(monitorService, historyBuffer);
             var cts = new CancellationTokenSource();
             cts.Cancel();
 
@@ -184,6 +248,9 @@ namespace BlackIceGPUTemp.Tests
             Assert.Empty(_tooltipResults);
             Assert.Empty(_iconResults);
             Assert.Empty(_reportedErrors);
+
+            var snapshot = historyBuffer.GetSnapshot();
+            Assert.Empty(snapshot);
         }
 
         [Fact]
@@ -195,13 +262,18 @@ namespace BlackIceGPUTemp.Tests
                 cts.Cancel();
                 return (true, CreateReading(), null);
             });
-            var cycle = CreateCycle(monitorService);
+            var clock = new FakeClock();
+            var historyBuffer = new TemperatureHistoryBuffer(clock);
+            var cycle = CreateCycle(monitorService, historyBuffer);
 
             cycle.Execute(cts.Token, () => false);
 
             Assert.Empty(_tooltipResults);
             Assert.Empty(_iconResults);
             Assert.Empty(_reportedErrors);
+
+            var snapshot = historyBuffer.GetSnapshot();
+            Assert.Empty(snapshot);
         }
 
         [Fact]
@@ -213,7 +285,9 @@ namespace BlackIceGPUTemp.Tests
                 readCalled = true;
                 return (true, CreateReading(), null);
             });
-            var cycle = CreateCycle(monitorService);
+            var clock = new FakeClock();
+            var historyBuffer = new TemperatureHistoryBuffer(clock);
+            var cycle = CreateCycle(monitorService, historyBuffer);
 
             cycle.Execute(CancellationToken.None, () => true);
 
@@ -221,6 +295,9 @@ namespace BlackIceGPUTemp.Tests
             Assert.Empty(_tooltipResults);
             Assert.Empty(_iconResults);
             Assert.Empty(_reportedErrors);
+
+            var snapshot = historyBuffer.GetSnapshot();
+            Assert.Empty(snapshot);
         }
 
         [Fact]
@@ -234,7 +311,9 @@ namespace BlackIceGPUTemp.Tests
                 readCompleted = true;
                 return (true, CreateReading(), null);
             });
-            var cycle = CreateCycle(monitorService);
+            var clock = new FakeClock();
+            var historyBuffer = new TemperatureHistoryBuffer(clock);
+            var cycle = CreateCycle(monitorService, historyBuffer);
 
             cycle.Execute(CancellationToken.None, () => disposing);
 
@@ -242,6 +321,9 @@ namespace BlackIceGPUTemp.Tests
             Assert.Empty(_tooltipResults);
             Assert.Empty(_iconResults);
             Assert.Empty(_reportedErrors);
+
+            var snapshot = historyBuffer.GetSnapshot();
+            Assert.Empty(snapshot);
         }
 
         [Fact]
@@ -254,13 +336,18 @@ namespace BlackIceGPUTemp.Tests
                 disposing = true;
                 throw exception;
             });
-            var cycle = CreateCycle(monitorService);
+            var clock = new FakeClock();
+            var historyBuffer = new TemperatureHistoryBuffer(clock);
+            var cycle = CreateCycle(monitorService, historyBuffer);
 
             cycle.Execute(CancellationToken.None, () => disposing);
 
             Assert.Empty(_tooltipResults);
             Assert.Empty(_iconResults);
             Assert.Empty(_reportedErrors);
+
+            var snapshot = historyBuffer.GetSnapshot();
+            Assert.Empty(snapshot);
         }
 
         [Fact]
@@ -268,8 +355,11 @@ namespace BlackIceGPUTemp.Tests
         {
             var exception = new OperationCanceledException("Canceled without token");
             var monitorService = CreateMonitorService(_ => throw exception);
-            var cycle = CreateCycle(monitorService);
+            var clock = new FakeClock();
+            var historyBuffer = new TemperatureHistoryBuffer(clock);
+            var cycle = CreateCycle(monitorService, historyBuffer);
 
+            clock.Advance(TimeSpan.FromMinutes(10));
             cycle.Execute(CancellationToken.None, () => false);
 
             Assert.Single(_tooltipResults);
@@ -278,6 +368,10 @@ namespace BlackIceGPUTemp.Tests
             Assert.Equal("--", _iconResults[0]);
             Assert.Single(_reportedErrors);
             Assert.Same(exception, _reportedErrors[0]);
+
+            var snapshot = historyBuffer.GetSnapshot();
+            Assert.Single(snapshot);
+            Assert.Null(snapshot[0].TemperatureCelsius);
         }
 
         [Fact]
@@ -290,13 +384,18 @@ namespace BlackIceGPUTemp.Tests
                 cts.Cancel();
                 throw exception;
             });
-            var cycle = CreateCycle(monitorService);
+            var clock = new FakeClock();
+            var historyBuffer = new TemperatureHistoryBuffer(clock);
+            var cycle = CreateCycle(monitorService, historyBuffer);
 
             cycle.Execute(cts.Token, () => false);
 
             Assert.Empty(_tooltipResults);
             Assert.Empty(_iconResults);
             Assert.Empty(_reportedErrors);
+
+            var snapshot = historyBuffer.GetSnapshot();
+            Assert.Empty(snapshot);
         }
 
         [Fact]
@@ -313,7 +412,9 @@ namespace BlackIceGPUTemp.Tests
                 cts.Cancel();
             };
 
-            var cycle = CreateCycle(monitorService);
+            var clock = new FakeClock();
+            var historyBuffer = new TemperatureHistoryBuffer(clock);
+            var cycle = CreateCycle(monitorService, historyBuffer);
 
             cycle.Execute(cts.Token, () => false);
 
@@ -321,6 +422,9 @@ namespace BlackIceGPUTemp.Tests
             Assert.Same(exception, reportedEx);
             Assert.Empty(_tooltipResults);
             Assert.Empty(_iconResults);
+
+            var snapshot = historyBuffer.GetSnapshot();
+            Assert.Empty(snapshot);
         }
 
         [Fact]
@@ -337,8 +441,11 @@ namespace BlackIceGPUTemp.Tests
                 throw reportErrorException;
             };
 
-            var cycle = CreateCycle(monitorService);
+            var clock = new FakeClock();
+            var historyBuffer = new TemperatureHistoryBuffer(clock);
+            var cycle = CreateCycle(monitorService, historyBuffer);
 
+            clock.Advance(TimeSpan.FromMinutes(10));
             cycle.Execute(CancellationToken.None, () => false);
 
             Assert.Single(_tooltipResults);
@@ -347,32 +454,40 @@ namespace BlackIceGPUTemp.Tests
             Assert.Equal("--", _iconResults[0]);
             Assert.NotNull(reportedEx);
             Assert.Same(exception, reportedEx);
+
+            var snapshot = historyBuffer.GetSnapshot();
+            Assert.Single(snapshot);
+            Assert.Null(snapshot[0].TemperatureCelsius);
         }
 
         [Fact]
         public void Constructor_NullMonitorService_ThrowsArgumentNullException()
         {
             var displayUpdater = new MonitoringDisplayUpdater(_dispatcher, _updateTooltip, _updateIcon, _reportError);
+            var historyBuffer = new TemperatureHistoryBuffer(new StopwatchClock());
             Assert.Throws<ArgumentNullException>(() => new MonitoringReadCycle(
                 null!,
                 displayUpdater,
                 _reportError,
                 "provider",
                 "device",
-                "Test GPU"));
+                "Test GPU",
+                historyBuffer));
         }
 
         [Fact]
         public void Constructor_NullDisplayUpdater_ThrowsArgumentNullException()
         {
             var monitorService = CreateMonitorService(_ => (true, CreateReading(), null));
+            var historyBuffer = new TemperatureHistoryBuffer(new StopwatchClock());
             Assert.Throws<ArgumentNullException>(() => new MonitoringReadCycle(
                 monitorService,
                 null!,
                 _reportError,
                 "provider",
                 "device",
-                "Test GPU"));
+                "Test GPU",
+                historyBuffer));
         }
 
         [Fact]
@@ -380,13 +495,15 @@ namespace BlackIceGPUTemp.Tests
         {
             var monitorService = CreateMonitorService(_ => (true, CreateReading(), null));
             var displayUpdater = new MonitoringDisplayUpdater(_dispatcher, _updateTooltip, _updateIcon, _reportError);
+            var historyBuffer = new TemperatureHistoryBuffer(new StopwatchClock());
             Assert.Throws<ArgumentNullException>(() => new MonitoringReadCycle(
                 monitorService,
                 displayUpdater,
                 null!,
                 "provider",
                 "device",
-                "Test GPU"));
+                "Test GPU",
+                historyBuffer));
         }
 
         [Fact]
@@ -394,13 +511,15 @@ namespace BlackIceGPUTemp.Tests
         {
             var monitorService = CreateMonitorService(_ => (true, CreateReading(), null));
             var displayUpdater = new MonitoringDisplayUpdater(_dispatcher, _updateTooltip, _updateIcon, _reportError);
+            var historyBuffer = new TemperatureHistoryBuffer(new StopwatchClock());
             Assert.Throws<ArgumentNullException>(() => new MonitoringReadCycle(
                 monitorService,
                 displayUpdater,
                 _reportError,
                 null!,
                 "device",
-                "Test GPU"));
+                "Test GPU",
+                historyBuffer));
         }
 
         [Fact]
@@ -408,17 +527,35 @@ namespace BlackIceGPUTemp.Tests
         {
             var monitorService = CreateMonitorService(_ => (true, CreateReading(), null));
             var displayUpdater = new MonitoringDisplayUpdater(_dispatcher, _updateTooltip, _updateIcon, _reportError);
+            var historyBuffer = new TemperatureHistoryBuffer(new StopwatchClock());
             Assert.Throws<ArgumentNullException>(() => new MonitoringReadCycle(
                 monitorService,
                 displayUpdater,
                 _reportError,
                 "provider",
                 null!,
-                "Test GPU"));
+                "Test GPU",
+                historyBuffer));
         }
 
         [Fact]
         public void Constructor_NullDeviceName_ThrowsArgumentNullException()
+        {
+            var monitorService = CreateMonitorService(_ => (true, CreateReading(), null));
+            var displayUpdater = new MonitoringDisplayUpdater(_dispatcher, _updateTooltip, _updateIcon, _reportError);
+            var historyBuffer = new TemperatureHistoryBuffer(new StopwatchClock());
+            Assert.Throws<ArgumentNullException>(() => new MonitoringReadCycle(
+                monitorService,
+                displayUpdater,
+                _reportError,
+                "provider",
+                "device",
+                null!,
+                historyBuffer));
+        }
+
+        [Fact]
+        public void Constructor_NullHistoryBuffer_ThrowsArgumentNullException()
         {
             var monitorService = CreateMonitorService(_ => (true, CreateReading(), null));
             var displayUpdater = new MonitoringDisplayUpdater(_dispatcher, _updateTooltip, _updateIcon, _reportError);
@@ -428,6 +565,7 @@ namespace BlackIceGPUTemp.Tests
                 _reportError,
                 "provider",
                 "device",
+                "Test GPU",
                 null!));
         }
     }
