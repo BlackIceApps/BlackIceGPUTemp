@@ -472,12 +472,13 @@ namespace BlackIceGPUTemp.Tests
             var cycle = CreateCycle(monitorService, historyBuffer);
 
             clock.Advance(TimeSpan.FromMinutes(10));
-            Assert.Throws<InvalidOperationException>(() => cycle.Execute(CancellationToken.None, () => false));
+            cycle.Execute(CancellationToken.None, () => false);
 
             var snapshot = historyBuffer.GetSnapshot();
             Assert.Single(snapshot);
             Assert.Equal(65.5, snapshot[0].TemperatureCelsius);
             Assert.Equal(TimeSpan.FromMinutes(10), snapshot[0].MonotonicTimestamp);
+            Assert.Single(_reportedErrors);
         }
 
         [Fact]
@@ -491,12 +492,13 @@ namespace BlackIceGPUTemp.Tests
             var cycle = CreateCycle(monitorService, historyBuffer);
 
             clock.Advance(TimeSpan.FromMinutes(10));
-            Assert.Throws<InvalidOperationException>(() => cycle.Execute(CancellationToken.None, () => false));
+            cycle.Execute(CancellationToken.None, () => false);
 
             var snapshot = historyBuffer.GetSnapshot();
             Assert.Single(snapshot);
             Assert.Null(snapshot[0].TemperatureCelsius);
             Assert.Equal(TimeSpan.FromMinutes(10), snapshot[0].MonotonicTimestamp);
+            Assert.Single(_reportedErrors);
         }
 
         [Fact]
