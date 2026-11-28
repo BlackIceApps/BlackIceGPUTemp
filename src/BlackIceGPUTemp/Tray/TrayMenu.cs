@@ -10,14 +10,18 @@ namespace BlackIceGPUTemp.Tray
         None = 0,
         Exit = 1,
         Retry = 2,
-        TextColor = 3
+        TextColor = 3,
+        ShowHide = 4
     }
 
     internal sealed class TrayMenu
     {
+        private const int MenuShowHideId = 1000;
         private const int MenuExitId = 1001;
         private const int MenuRetryId = 1002;
         private const int MenuTextColorId = 1003;
+        private const uint MF_STRING = 0x00000000;
+        private const uint MF_SEPARATOR = 0x00000800;
         private const uint TPM_RIGHTALIGN = 0x0008;
         private const uint TPM_BOTTOMALIGN = 0x0020;
         private const uint TPM_RIGHTBUTTON = 0x0002;
@@ -28,7 +32,7 @@ namespace BlackIceGPUTemp.Tray
         private static extern IntPtr CreatePopupMenu();
 
         [DllImport("user32.dll")]
-        private static extern bool AppendMenu(IntPtr hMenu, uint uFlags, uint uIDNewItem, string lpNewItem);
+        private static extern bool AppendMenu(IntPtr hMenu, uint uFlags, uint uIDNewItem, string? lpNewItem);
 
         [DllImport("user32.dll")]
         private static extern int TrackPopupMenuEx(IntPtr hMenu, uint uFlags, int x, int y, IntPtr hwnd, IntPtr lptpm);
@@ -59,20 +63,30 @@ namespace BlackIceGPUTemp.Tray
 
             try
             {
+                if (!AppendMenu(hMenu, MF_STRING, (uint)MenuShowHideId, "Show/Hide"))
+                {
+                    return TrayMenuResult.None;
+                }
+
+                if (!AppendMenu(hMenu, MF_STRING, (uint)MenuTextColorId, "Text color..."))
+                {
+                    return TrayMenuResult.None;
+                }
+
                 if (showRetry)
                 {
-                    if (!AppendMenu(hMenu, 0x00000000, (uint)MenuRetryId, "Retry"))
+                    if (!AppendMenu(hMenu, MF_STRING, (uint)MenuRetryId, "Retry"))
                     {
                         return TrayMenuResult.None;
                     }
                 }
 
-                if (!AppendMenu(hMenu, 0x00000000, (uint)MenuTextColorId, "Text color..."))
+                if (!AppendMenu(hMenu, MF_SEPARATOR, 0, null))
                 {
                     return TrayMenuResult.None;
                 }
 
-                if (!AppendMenu(hMenu, 0x00000000, (uint)MenuExitId, "Exit"))
+                if (!AppendMenu(hMenu, MF_STRING, (uint)MenuExitId, "Exit"))
                 {
                     return TrayMenuResult.None;
                 }
@@ -96,6 +110,10 @@ namespace BlackIceGPUTemp.Tray
                 if (result == MenuTextColorId)
                 {
                     return TrayMenuResult.TextColor;
+                }
+                if (result == MenuShowHideId)
+                {
+                    return TrayMenuResult.ShowHide;
                 }
                 return TrayMenuResult.None;
             }

@@ -16,6 +16,7 @@ namespace BlackIceGPUTemp.Tray
         private readonly Action _hideNotifyIcon;
         private readonly Action _disposeNotifyIcon;
         private readonly Action _disposeCurrentIcon;
+        private readonly Action _disposeTemperatureHistoryForm;
         private readonly Action _disposeUiDispatcher;
         private readonly Action<string, Exception> _logger;
 
@@ -30,6 +31,7 @@ namespace BlackIceGPUTemp.Tray
             Action hideNotifyIcon,
             Action disposeNotifyIcon,
             Action disposeCurrentIcon,
+            Action disposeTemperatureHistoryForm,
             Action disposeUiDispatcher,
             Action<string, Exception>? logger = null)
         {
@@ -43,6 +45,7 @@ namespace BlackIceGPUTemp.Tray
             _hideNotifyIcon = hideNotifyIcon ?? throw new ArgumentNullException(nameof(hideNotifyIcon));
             _disposeNotifyIcon = disposeNotifyIcon ?? throw new ArgumentNullException(nameof(disposeNotifyIcon));
             _disposeCurrentIcon = disposeCurrentIcon ?? throw new ArgumentNullException(nameof(disposeCurrentIcon));
+            _disposeTemperatureHistoryForm = disposeTemperatureHistoryForm ?? throw new ArgumentNullException(nameof(disposeTemperatureHistoryForm));
             _disposeUiDispatcher = disposeUiDispatcher ?? throw new ArgumentNullException(nameof(disposeUiDispatcher));
             _logger = logger ?? DefaultLogger;
         }
@@ -85,14 +88,16 @@ namespace BlackIceGPUTemp.Tray
             SafeExecute(9, "Dispose NotifyIcon", _disposeNotifyIcon);
             SafeExecute(10, "Dispose current icon", _disposeCurrentIcon);
 
+            SafeExecute(11, "Dispose temperature history form", _disposeTemperatureHistoryForm);
+
             if (waitForIdleSucceeded)
             {
-                SafeExecute(11, "Dispose UI dispatcher", _disposeUiDispatcher);
+                SafeExecute(12, "Dispose UI dispatcher", _disposeUiDispatcher);
             }
 
             if (lifecycleToDisconnect != null && waitForIdleSucceeded)
             {
-                SafeExecute(12, "Disconnect provider", () => lifecycleToDisconnect.Disconnect());
+                SafeExecute(13, "Disconnect provider", () => lifecycleToDisconnect.Disconnect());
             }
         }
 

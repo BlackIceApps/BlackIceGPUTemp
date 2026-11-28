@@ -30,6 +30,7 @@ namespace BlackIceGPUTemp.Tray
         private readonly TrayMenu _trayMenu;
         private readonly GpuInitializationCoordinator _initializationCoordinator;
         private readonly IconTextColorSettingsStore _iconTextColorStore;
+        private readonly TemperatureHistoryForm _temperatureHistoryForm;
         private bool _initializationFailed = false;
         private Color _iconTextColor = Color.White;
         private string _lastRenderedText = "--";
@@ -80,6 +81,8 @@ namespace BlackIceGPUTemp.Tray
                 UpdateIcon,
                 ex => Logger.LogError("Monitoring display update failed", ex));
 
+            _temperatureHistoryForm = new TemperatureHistoryForm();
+
             var initToken = _cancellationTokenSource.Token;
             _trayMenu = new TrayMenu(_uiDispatcher.Handle);
             _ = _initializationCoordinator.TryInitializeAsync(
@@ -109,6 +112,24 @@ namespace BlackIceGPUTemp.Tray
             else if (result == TrayMenuResult.TextColor)
             {
                 HandleTextColorSelection();
+            }
+            else if (result == TrayMenuResult.ShowHide)
+            {
+                ToggleTemperatureHistoryForm();
+            }
+        }
+
+        private void ToggleTemperatureHistoryForm()
+        {
+            if (_temperatureHistoryForm.Visible)
+            {
+                _temperatureHistoryForm.Hide();
+            }
+            else
+            {
+                _temperatureHistoryForm.Show();
+                _temperatureHistoryForm.Activate();
+                _temperatureHistoryForm.BringToFront();
             }
         }
 
@@ -432,6 +453,14 @@ namespace BlackIceGPUTemp.Tray
                         }
                     },
                     disposeCurrentIcon: () => _currentIcon?.Dispose(),
+                    disposeTemperatureHistoryForm: () =>
+                    {
+                        if (_temperatureHistoryForm != null)
+                        {
+                            _temperatureHistoryForm.AllowClose();
+                            _temperatureHistoryForm.Dispose();
+                        }
+                    },
                     disposeUiDispatcher: () => _uiDispatcher.Dispose());
 
                 cleanup.Execute();
