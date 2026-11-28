@@ -13,7 +13,7 @@ namespace BlackIceGPUTemp.Settings
 
         public IconTextColorSettingsStore(string? settingsFilePath = null)
         {
-            if (!string.IsNullOrEmpty(settingsFilePath))
+            if (settingsFilePath != null && settingsFilePath.Length > 0)
             {
                 _settingsFilePath = settingsFilePath;
             }
@@ -47,7 +47,7 @@ namespace BlackIceGPUTemp.Settings
                     }
 
                     Color parsed;
-                    if (!TryParseColor(data.IconTextColor, out parsed))
+                    if (!TryParseColor(data.IconTextColor!, out parsed))
                     {
                         Logger.LogWarn($"Invalid IconTextColor value: {data.IconTextColor}");
                     }
