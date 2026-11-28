@@ -32,7 +32,7 @@ namespace BlackIceGPUTemp.Tray
         private static extern IntPtr CreatePopupMenu();
 
         [DllImport("user32.dll")]
-        private static extern bool AppendMenu(IntPtr hMenu, uint uFlags, uint uIDNewItem, string lpNewItem);
+        private static extern bool AppendMenu(IntPtr hMenu, uint uFlags, uint uIDNewItem, string? lpNewItem);
 
         [DllImport("user32.dll")]
         private static extern int TrackPopupMenuEx(IntPtr hMenu, uint uFlags, int x, int y, IntPtr hwnd, IntPtr lptpm);
