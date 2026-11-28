@@ -23,12 +23,12 @@ namespace BlackIceGPUTemp.Tray
 
         protected override void OnFormClosing(FormClosingEventArgs e)
         {
-            if (!_allowClose)
+            base.OnFormClosing(e);
+            if (!_allowClose && e.CloseReason == CloseReason.UserClosing)
             {
                 e.Cancel = true;
                 Hide();
             }
-            base.OnFormClosing(e);
         }
 
         internal void AllowClose()

@@ -88,10 +88,7 @@ namespace BlackIceGPUTemp.Tray
             SafeExecute(9, "Dispose NotifyIcon", _disposeNotifyIcon);
             SafeExecute(10, "Dispose current icon", _disposeCurrentIcon);
 
-            if (waitForIdleSucceeded)
-            {
-                SafeExecute(11, "Dispose temperature history form", _disposeTemperatureHistoryForm);
-            }
+            SafeExecute(11, "Dispose temperature history form", _disposeTemperatureHistoryForm);
 
             if (waitForIdleSucceeded)
             {

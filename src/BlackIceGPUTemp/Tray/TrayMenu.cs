@@ -20,6 +20,7 @@ namespace BlackIceGPUTemp.Tray
         private const int MenuExitId = 1001;
         private const int MenuRetryId = 1002;
         private const int MenuTextColorId = 1003;
+        private const uint MF_STRING = 0x00000000;
         private const uint MF_SEPARATOR = 0x00000800;
         private const uint TPM_RIGHTALIGN = 0x0008;
         private const uint TPM_BOTTOMALIGN = 0x0020;
@@ -62,19 +63,19 @@ namespace BlackIceGPUTemp.Tray
 
             try
             {
-                if (!AppendMenu(hMenu, 0x00000000, (uint)MenuShowHideId, "Show/Hide"))
+                if (!AppendMenu(hMenu, MF_STRING, (uint)MenuShowHideId, "Show/Hide"))
                 {
                     return TrayMenuResult.None;
                 }
 
-                if (!AppendMenu(hMenu, 0x00000000, (uint)MenuTextColorId, "Text color..."))
+                if (!AppendMenu(hMenu, MF_STRING, (uint)MenuTextColorId, "Text color..."))
                 {
                     return TrayMenuResult.None;
                 }
 
                 if (showRetry)
                 {
-                    if (!AppendMenu(hMenu, 0x00000000, (uint)MenuRetryId, "Retry"))
+                    if (!AppendMenu(hMenu, MF_STRING, (uint)MenuRetryId, "Retry"))
                     {
                         return TrayMenuResult.None;
                     }
@@ -85,7 +86,7 @@ namespace BlackIceGPUTemp.Tray
                     return TrayMenuResult.None;
                 }
 
-                if (!AppendMenu(hMenu, 0x00000000, (uint)MenuExitId, "Exit"))
+                if (!AppendMenu(hMenu, MF_STRING, (uint)MenuExitId, "Exit"))
                 {
                     return TrayMenuResult.None;
                 }
