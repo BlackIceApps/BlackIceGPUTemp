@@ -29,6 +29,7 @@ namespace BlackIceGPUTemp.Tray
         private readonly TrayMenu _trayMenu;
         private readonly GpuInitializationCoordinator _initializationCoordinator;
         private bool _initializationFailed = false;
+        private Color _iconTextColor = Color.White;
 
         private sealed class MonitoringSession
         {
@@ -52,7 +53,7 @@ namespace BlackIceGPUTemp.Tray
 
             _notifyIcon = new NotifyIcon
             {
-                Icon = TrayIconRenderer.CreateTemperatureIcon("--"),
+                Icon = TrayIconRenderer.CreateTemperatureIcon("--", _iconTextColor),
                 Visible = true,
                 Text = "BlackIceGPUTemp: Starting..."
             };
@@ -342,7 +343,7 @@ namespace BlackIceGPUTemp.Tray
                 return;
             }
 
-            var newIcon = TrayIconRenderer.CreateTemperatureIcon(text);
+            var newIcon = TrayIconRenderer.CreateTemperatureIcon(text, _iconTextColor);
             if (newIcon == null)
             {
                 return;
