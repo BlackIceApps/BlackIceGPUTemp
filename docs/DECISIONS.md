@@ -60,17 +60,21 @@ GPU enumeration and initialization are performed as part of the provider lifecyc
 This is a deliberate scope limitation, not an accidental omission. Supporting GPU hot-plug would require a separate device-change detection and lifecycle management mechanism.
 
 ### Native ADLX Calls Are Not Cancellable
-**Decision:** Accept that synchronous native ADLX calls cannot be interrupted by `CancellationToken` or application-level timeouts.
+
+**Decision:**
+Accept that synchronous native ADLX calls cannot be interrupted by `CancellationToken` or application-level timeouts.
 
 **Context:**
 The application checks `CancellationToken` between native ADLX calls. However, cancellation cannot interrupt a native call that is already executing. If ADLX hangs, the background monitoring operation may remain blocked. Since provider operations use synchronization, subsequent operations may also wait for the blocked call.
 
 **Rationale:**
+
 - A timeout applied to the managed task would only stop waiting for the result; it would not terminate the native call.
 - Attempting to release ADLX interfaces while a native call is still executing could introduce resource-lifetime and memory-safety issues.
 - Proper isolation would require moving ADLX operations into a separate process, which is not justified by the current application requirements.
 
 **Consequences:**
+
 - Keep cancellation checks between native calls.
 - Do not introduce misleading task-level timeouts as a substitute for native cancellation.
 - Accept that an unresponsive ADLX call may block GPU monitoring until the call returns or the application exits.

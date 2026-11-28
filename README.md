@@ -1,0 +1,132 @@
+# BlackIceGPUTemp
+
+Lightweight Windows tray application that shows **AMD GPU temperature** in the notification area.
+
+Temperature is read through **AMD ADLX** (`amdadlx64.dll`) as **GPU Edge** temperature. The production app is distributed as a **single portable executable**, with no bundled third-party runtime dependencies. It uses the installed .NET Framework 4.8 and AMD's system-provided ADLX library.
+
+## Features
+
+- Temperature displayed on the tray icon (monitoring scheduled approximately once per second)
+- Tooltip with device name and status
+- Context menu: **Exit**, and **Retry** when initialization failed
+- Single instance per Windows user session
+- No installer, no elevation required for normal ADLX temperature reading
+- Modular GPU provider architecture (V1 ships AMD ADLX only)
+
+## Requirements
+
+| Item | Requirement |
+| ------ | ------------- |
+| OS | Windows 10 or Windows 11, **x64** |
+| Runtime | [.NET Framework 4.8](https://dotnet.microsoft.com/download/dotnet-framework/net48) |
+| GPU | **AMD** GPU with working ADLX stack |
+| Driver | Current AMD Software / drivers that provide `amdadlx64.dll` in System32 |
+
+**Not supported in V1:** NVIDIA and Intel GPUs, GPU hot-plug while the app is running, multi-GPU selection UI.
+
+## Download
+
+Get the latest portable build from [Releases](https://github.com/BlackIceApps/BlackIceGPUTemp/releases).
+
+Run `BlackIceGPUTemp.exe` — no installation required.
+
+## Usage
+
+1. Start `BlackIceGPUTemp.exe`.
+2. A tray icon appears (temperature in °C, or `--` while starting / on failure).
+3. Hover the icon for device name and status.
+4. Right-click the icon:
+   - **Retry** — only when GPU monitoring failed to initialize (same flow as startup)
+   - **Exit** — quit the application
+
+If another instance is already running in the same user session, a new launch **exits silently** (no second tray icon, no notification).
+
+### Logs
+
+Logs are written to:
+
+`%LocalAppData%\BlackIceGPUTemp\BlackIceGPUTemp.log`
+
+Repeated warnings and errors are deduplicated. There is no automatic log rotation (low expected volume in normal use).
+
+## Troubleshooting
+
+If GPU initialization fails:
+
+1. Verify that an AMD GPU and a working AMD driver are installed.
+2. Verify that `amdadlx64.dll` is available in the Windows System32 directory.
+3. Check the application log:
+   `%LocalAppData%\BlackIceGPUTemp\BlackIceGPUTemp.log`
+4. Use **Retry** in the tray menu after correcting the issue.
+
+If initialization continues to fail, include the log when reporting the problem.
+
+## Behavior and limitations
+
+These are intentional product decisions (see [`docs/DECISIONS.md`](docs/DECISIONS.md)):
+
+- **AMD only (V1)** — temperature via ADLX Edge metric; NVIDIA/Intel are out of scope for V1.
+- **Primarily single-GPU** — the app selects the **first** device returned by ADLX (`devices[0]`). There is no preference for discrete vs integrated, and no UI to pick a GPU. With multiple GPUs, order depends on ADLX and is not guaranteed stable across driver or hardware changes.
+- **Fail-fast enumeration** — if any enumerated GPU fails validation during production enumeration, enumeration fails as a whole (no partial device list).
+- **No hot-plug** — GPUs connected or removed while the app is running are not detected. Restart the application to re-enumerate devices. Manual Retry is available only after an initialization failure.
+- **Native ADLX calls are not cancellable** — cancellation is checked between native calls only. A hung ADLX call may block monitoring until it returns or the process exits.
+- **Single instance** — one process per user session via a local named mutex.
+
+## Build from source
+
+### Prerequisites
+
+- Windows x64
+- .NET SDK matching [`global.json`](global.json) (CI uses the pinned SDK)
+- .NET Framework 4.8 targeting pack / developer tools suitable for `net48`
+
+### Build and test
+
+```bat
+dotnet restore BlackIceGPUTemp.sln --locked-mode
+dotnet build BlackIceGPUTemp.sln --configuration Release --no-restore
+dotnet test BlackIceGPUTemp.sln --configuration Release --no-build
+```
+
+Release output (portable EXE):
+
+`src\BlackIceGPUTemp\bin\x64\Release\BlackIceGPUTemp.exe`
+
+CI also verifies that exactly one production EXE is produced and publishes it as an artifact.
+
+### Solution layout
+
+```text
+src/BlackIceGPUTemp/          Production tray application
+tests/BlackIceGPUTemp.Tests/  Unit tests
+docs/DECISIONS.md             Design decisions and license notes
+diagnostics/                  Diagnostic console utility (not part of the production EXE)
+```
+
+The production project targets `net48`, `PlatformTarget=x64`, Windows Forms (`NotifyIcon`), nullable reference types, and treats warnings as errors.
+
+## Architecture (short)
+
+- **UI:** Windows Forms tray (`NotifyIcon`), no console window.
+- **Providers:** GPU access is isolated behind abstractions (`IGpuProvider`, `IGpuDevice`, lifecycle/probe/enumerate contracts). V1 registers the AMD ADLX provider only.
+- **Native interop:** `amdadlx64.dll` is loaded dynamically from **System32** (`LoadLibraryEx` with `LOAD_LIBRARY_SEARCH_SYSTEM32`). No ADLX SDK binaries are redistributed with the app.
+- **Diagnostics project:** may use ADL / LibreHardwareMonitorLib for comparison only; those are **not** included in `BlackIceGPUTemp.exe`.
+
+Design rationale, vendor choice, and runtime limits are recorded in [`docs/DECISIONS.md`](docs/DECISIONS.md).
+
+## Third-party / licensing notes
+
+- **ADLX** — system DLL loaded at runtime; usage of headers/docs governed by the AMD ADLX SDK license (GPUOpen). The app does not ship ADLX binaries.
+- **ADL** and **LibreHardwareMonitorLib** — used only in the diagnostics utility, not in the production executable (see DECISIONS).
+
+If you redistribute or fork the project, review `docs/DECISIONS.md` and the relevant AMD / library licenses for your use case.
+
+## Contributing
+
+- Keep production free of extra runtime dependencies unless there is a strong reason and an update to DECISIONS.
+- Changes to ADLX caching, temperature reading, or native lifetime must keep existing hot-path regression tests green.
+- Document intentional behavior changes in `docs/DECISIONS.md`.
+
+## License
+
+No explicit license is currently provided for this repository. Do not assume that the source code may be reused, modified, or redistributed without permission from the copyright holder.
