@@ -26,6 +26,11 @@ namespace BlackIceGPUTemp.Tray
 
         internal static Icon? CreateTemperatureIcon(string text)
         {
+            return CreateTemperatureIcon(text, Color.White);
+        }
+
+        internal static Icon? CreateTemperatureIcon(string text, Color textColor)
+        {
             float dpiX, dpiY;
             using (var bmp = new Bitmap(1, 1, System.Drawing.Imaging.PixelFormat.Format32bppArgb))
             {
@@ -62,7 +67,6 @@ namespace BlackIceGPUTemp.Tray
                     graphics.SmoothingMode = SmoothingMode.HighQuality;
 
                     using (var font = new Font(fontFamily, fontSize, IconFontStyle, GraphicsUnit.Pixel))
-                    using (var brush = new SolidBrush(Color.White))
                     {
                         var bounds = new Rectangle(0, 0, width, height);
                         var flags = TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding;
@@ -72,7 +76,7 @@ namespace BlackIceGPUTemp.Tray
                             bounds = new Rectangle(0, (int)Math.Round(VerticalOffset), width, height);
                         }
 
-                        TextRenderer.DrawText(graphics, text, font, bounds, Color.White, Color.Transparent, flags);
+                        TextRenderer.DrawText(graphics, text, font, bounds, textColor, Color.Transparent, flags);
                     }
                 }
 
