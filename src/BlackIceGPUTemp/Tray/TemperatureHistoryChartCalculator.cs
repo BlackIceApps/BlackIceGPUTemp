@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Drawing;
 using BlackIceGPUTemp.Monitoring.History;
 
 namespace BlackIceGPUTemp.Tray

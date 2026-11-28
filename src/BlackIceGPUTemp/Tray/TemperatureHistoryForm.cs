@@ -55,6 +55,10 @@ namespace BlackIceGPUTemp.Tray
             }
 
             var chartRect = GetChartRectangle();
+            if (chartRect.Width <= 0 || chartRect.Height <= 0)
+            {
+                return;
+            }
             DrawBackground(graphics, chartRect);
             DrawGridLines(graphics, chartRect);
             DrawAxes(graphics, chartRect, snapshot);
