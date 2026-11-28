@@ -83,9 +83,8 @@ namespace BlackIceGPUTemp.Tray
                 UpdateIcon,
                 ex => Logger.LogError("Monitoring display update failed", ex));
 
-            _temperatureHistoryForm = new TemperatureHistoryForm();
-
             _historyBuffer = new TemperatureHistoryBuffer(new StopwatchClock());
+            _temperatureHistoryForm = new TemperatureHistoryForm(_historyBuffer);
 
             var initToken = _cancellationTokenSource.Token;
             _trayMenu = new TrayMenu(_uiDispatcher.Handle);
@@ -367,6 +366,11 @@ namespace BlackIceGPUTemp.Tray
             if (!_shutdownState.TryGetCancellationToken(out var token))
             {
                 return;
+            }
+
+            if (_temperatureHistoryForm.Visible)
+            {
+                _temperatureHistoryForm.Invalidate();
             }
 
             bool isDisposing = _shutdownState.IsDisposing;
