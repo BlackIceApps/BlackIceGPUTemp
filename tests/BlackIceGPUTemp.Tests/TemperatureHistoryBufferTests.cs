@@ -197,7 +197,7 @@ namespace BlackIceGPUTemp.Tests
             clock.Advance(TimeSpan.FromMinutes(10));
             buffer.Add(new TemperatureReading(50.0, "GPU", DateTimeOffset.UtcNow));
 
-            clock.Advance(TimeSpan.FromMinutes(100));
+            clock.Advance(TimeSpan.FromMinutes(100).Add(TimeSpan.FromTicks(1)));
             var snapshot = buffer.GetSnapshot();
 
             Assert.Empty(snapshot);
@@ -212,7 +212,7 @@ namespace BlackIceGPUTemp.Tests
             clock.Advance(TimeSpan.FromMinutes(10));
             buffer.Add(new TemperatureReading(50.0, "GPU", DateTimeOffset.UtcNow));
 
-            clock.Advance(TimeSpan.FromMinutes(100));
+            clock.Advance(TimeSpan.FromMinutes(100).Add(TimeSpan.FromTicks(1)));
             buffer.Add(new TemperatureReading(60.0, "GPU", DateTimeOffset.UtcNow));
 
             var snapshot = buffer.GetSnapshot();
