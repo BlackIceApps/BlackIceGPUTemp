@@ -79,8 +79,8 @@ namespace BlackIceGPUTemp.Tests
         {
             var clock = new FakeClock();
             var buffer = new TemperatureHistoryBuffer(clock);
-            var futureUtc = DateTimeOffset.UtcNow.AddHours(1);
-            var reading = new TemperatureReading(70.0, "GPU Core", futureUtc);
+            var pastUtc = DateTimeOffset.UtcNow.AddDays(-1);
+            var reading = new TemperatureReading(70.0, "GPU Core", pastUtc);
 
             clock.Advance(TimeSpan.FromMinutes(5));
             buffer.Add(reading);
