@@ -233,5 +233,50 @@ namespace BlackIceGPUTemp.Tests
 
             Assert.Empty(visible);
         }
+
+        [Fact]
+        public void ScaleForDpi_96Dpi_ReturnsSameValue()
+        {
+            Assert.Equal(10, TemperatureHistoryChartCalculator.ScaleForDpi(10, 96f));
+            Assert.Equal(100, TemperatureHistoryChartCalculator.ScaleForDpi(100, 96f));
+            Assert.Equal(0, TemperatureHistoryChartCalculator.ScaleForDpi(0, 96f));
+        }
+
+        [Fact]
+        public void ScaleForDpi_144Dpi_ReturnsScaledValue()
+        {
+            Assert.Equal(15, TemperatureHistoryChartCalculator.ScaleForDpi(10, 144f));
+            Assert.Equal(150, TemperatureHistoryChartCalculator.ScaleForDpi(100, 144f));
+            Assert.Equal(0, TemperatureHistoryChartCalculator.ScaleForDpi(0, 144f));
+        }
+
+        [Fact]
+        public void ScaleForDpi_192Dpi_ReturnsScaledValue()
+        {
+            Assert.Equal(20, TemperatureHistoryChartCalculator.ScaleForDpi(10, 192f));
+            Assert.Equal(200, TemperatureHistoryChartCalculator.ScaleForDpi(100, 192f));
+            Assert.Equal(0, TemperatureHistoryChartCalculator.ScaleForDpi(0, 192f));
+        }
+
+        [Fact]
+        public void ScaleForDpi_Float_96Dpi_ReturnsSameValue()
+        {
+            Assert.Equal(10.0f, TemperatureHistoryChartCalculator.ScaleForDpi(10.0f, 96f));
+            Assert.Equal(100.0f, TemperatureHistoryChartCalculator.ScaleForDpi(100.0f, 96f));
+        }
+
+        [Fact]
+        public void ScaleForDpi_Float_144Dpi_ReturnsScaledValue()
+        {
+            Assert.Equal(15.0f, TemperatureHistoryChartCalculator.ScaleForDpi(10.0f, 144f));
+            Assert.Equal(150.0f, TemperatureHistoryChartCalculator.ScaleForDpi(100.0f, 144f));
+        }
+
+        [Fact]
+        public void ScaleForDpi_Float_192Dpi_ReturnsScaledValue()
+        {
+            Assert.Equal(20.0f, TemperatureHistoryChartCalculator.ScaleForDpi(10.0f, 192f));
+            Assert.Equal(200.0f, TemperatureHistoryChartCalculator.ScaleForDpi(100.0f, 192f));
+        }
     }
 }

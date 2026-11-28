@@ -9,6 +9,17 @@ namespace BlackIceGPUTemp.Tray
     {
         public const float MinTemperatureRange = 10.0f;
         public const int VisibleRangeMinutes = 100;
+        private const float BaseDpi = 96f;
+
+        public static int ScaleForDpi(int logicalPixels, float dpi)
+        {
+            return (int)Math.Round(logicalPixels * dpi / BaseDpi);
+        }
+
+        public static float ScaleForDpi(float logicalPixels, float dpi)
+        {
+            return logicalPixels * dpi / BaseDpi;
+        }
 
         public static (float MinTemp, float MaxTemp) CalculateTemperatureRange(IReadOnlyList<TemperatureHistorySample> snapshot)
         {
