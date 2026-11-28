@@ -7,6 +7,7 @@ using Timer = System.Windows.Forms.Timer;
 using BlackIceGPUTemp.Logging;
 using BlackIceGPUTemp.Monitoring;
 using BlackIceGPUTemp.Monitoring.Abstractions;
+using BlackIceGPUTemp.Settings;
 
 namespace BlackIceGPUTemp.Tray
 {
@@ -28,6 +29,7 @@ namespace BlackIceGPUTemp.Tray
         private readonly MonitoringDisplayUpdater _displayUpdater;
         private readonly TrayMenu _trayMenu;
         private readonly GpuInitializationCoordinator _initializationCoordinator;
+        private readonly IconTextColorSettingsStore _iconTextColorStore;
         private bool _initializationFailed = false;
         private Color _iconTextColor = Color.White;
         private string _lastRenderedText = "--";
@@ -51,6 +53,8 @@ namespace BlackIceGPUTemp.Tray
         public BlackIceGPUTempApplicationContext(IGpuMonitoringSessionFactory monitoringSessionFactory)
         {
             _initializationCoordinator = new GpuInitializationCoordinator(monitoringSessionFactory ?? throw new ArgumentNullException(nameof(monitoringSessionFactory)));
+            _iconTextColorStore = new IconTextColorSettingsStore();
+            _iconTextColor = _iconTextColorStore.LoadIconTextColor();
 
             _notifyIcon = new NotifyIcon
             {
@@ -120,6 +124,7 @@ namespace BlackIceGPUTemp.Tray
                 {
                     _iconTextColor = dialog.Color;
                     UpdateIcon(_lastRenderedText);
+                    _iconTextColorStore.SaveIconTextColor(_iconTextColor);
                 }
             }
         }
