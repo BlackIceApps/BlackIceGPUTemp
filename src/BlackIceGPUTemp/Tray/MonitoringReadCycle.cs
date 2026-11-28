@@ -72,7 +72,6 @@ namespace BlackIceGPUTemp.Tray
             {
                 if (!cancellationToken.IsCancellationRequested && !isDisposing())
                 {
-                    _historyBuffer.AddGap();
                     ReportAndUpdateUnavailable(ex, cancellationToken, isDisposing);
                 }
             }
@@ -80,7 +79,6 @@ namespace BlackIceGPUTemp.Tray
             {
                 if (!cancellationToken.IsCancellationRequested && !isDisposing())
                 {
-                    _historyBuffer.AddGap();
                     ReportAndUpdateUnavailable(ex, cancellationToken, isDisposing);
                 }
             }
@@ -105,6 +103,8 @@ namespace BlackIceGPUTemp.Tray
             {
                 return;
             }
+
+            _historyBuffer.AddGap();
 
             _displayUpdater.Update(_deviceName, false, null);
         }
