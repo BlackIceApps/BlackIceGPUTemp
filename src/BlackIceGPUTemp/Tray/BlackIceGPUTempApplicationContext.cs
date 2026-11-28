@@ -30,6 +30,7 @@ namespace BlackIceGPUTemp.Tray
         private readonly GpuInitializationCoordinator _initializationCoordinator;
         private bool _initializationFailed = false;
         private Color _iconTextColor = Color.White;
+        private string _lastRenderedText = "--";
 
         private sealed class MonitoringSession
         {
@@ -100,6 +101,26 @@ namespace BlackIceGPUTemp.Tray
             else if (result == TrayMenuResult.Retry)
             {
                 RetryInitialization();
+            }
+            else if (result == TrayMenuResult.TextColor)
+            {
+                HandleTextColorSelection();
+            }
+        }
+
+        private void HandleTextColorSelection()
+        {
+            using (var dialog = new ColorDialog())
+            {
+                dialog.Color = _iconTextColor;
+                dialog.FullOpen = true;
+                dialog.AnyColor = true;
+
+                if (dialog.ShowDialog() == DialogResult.OK)
+                {
+                    _iconTextColor = dialog.Color;
+                    UpdateIcon(_lastRenderedText);
+                }
             }
         }
 
@@ -357,6 +378,8 @@ namespace BlackIceGPUTemp.Tray
             {
                 oldIcon.Dispose();
             }
+
+            _lastRenderedText = text;
         }
 
         private void UpdateTooltip(string text)
