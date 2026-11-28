@@ -461,6 +461,45 @@ namespace BlackIceGPUTemp.Tests
         }
 
         [Fact]
+        public void Execute_SuccessfulRead_DisplayUpdateThrows_HistoryRecorded()
+        {
+            var reading = CreateReading(65.5);
+            var monitorService = CreateMonitorService(_ => (true, reading, null));
+            var clock = new FakeClock();
+            var historyBuffer = new TemperatureHistoryBuffer(clock);
+
+            _updateIcon = _ => throw new InvalidOperationException("UI update failed");
+            var cycle = CreateCycle(monitorService, historyBuffer);
+
+            clock.Advance(TimeSpan.FromMinutes(10));
+            Assert.Throws<InvalidOperationException>(() => cycle.Execute(CancellationToken.None, () => false));
+
+            var snapshot = historyBuffer.GetSnapshot();
+            Assert.Single(snapshot);
+            Assert.Equal(65.5, snapshot[0].TemperatureCelsius);
+            Assert.Equal(TimeSpan.FromMinutes(10), snapshot[0].MonotonicTimestamp);
+        }
+
+        [Fact]
+        public void Execute_FailedRead_DisplayUpdateThrows_HistoryRecorded()
+        {
+            var monitorService = CreateMonitorService(_ => (false, null, "Device not found"));
+            var clock = new FakeClock();
+            var historyBuffer = new TemperatureHistoryBuffer(clock);
+
+            _updateIcon = _ => throw new InvalidOperationException("UI update failed");
+            var cycle = CreateCycle(monitorService, historyBuffer);
+
+            clock.Advance(TimeSpan.FromMinutes(10));
+            Assert.Throws<InvalidOperationException>(() => cycle.Execute(CancellationToken.None, () => false));
+
+            var snapshot = historyBuffer.GetSnapshot();
+            Assert.Single(snapshot);
+            Assert.Null(snapshot[0].TemperatureCelsius);
+            Assert.Equal(TimeSpan.FromMinutes(10), snapshot[0].MonotonicTimestamp);
+        }
+
+        [Fact]
         public void Constructor_NullMonitorService_ThrowsArgumentNullException()
         {
             var displayUpdater = new MonitoringDisplayUpdater(_dispatcher, _updateTooltip, _updateIcon, _reportError);

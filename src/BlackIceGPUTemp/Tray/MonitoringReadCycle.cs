@@ -57,8 +57,6 @@ namespace BlackIceGPUTemp.Tray
                     return;
                 }
 
-                _displayUpdater.Update(_deviceName, success, reading, error);
-
                 if (success && reading != null)
                 {
                     _historyBuffer.Add(reading);
@@ -67,21 +65,23 @@ namespace BlackIceGPUTemp.Tray
                 {
                     _historyBuffer.AddGap();
                 }
+
+                _displayUpdater.Update(_deviceName, success, reading, error);
             }
             catch (OperationCanceledException ex)
             {
                 if (!cancellationToken.IsCancellationRequested && !isDisposing())
                 {
-                    ReportAndUpdateUnavailable(ex, cancellationToken, isDisposing);
                     _historyBuffer.AddGap();
+                    ReportAndUpdateUnavailable(ex, cancellationToken, isDisposing);
                 }
             }
             catch (Exception ex)
             {
                 if (!cancellationToken.IsCancellationRequested && !isDisposing())
                 {
-                    ReportAndUpdateUnavailable(ex, cancellationToken, isDisposing);
                     _historyBuffer.AddGap();
+                    ReportAndUpdateUnavailable(ex, cancellationToken, isDisposing);
                 }
             }
         }
