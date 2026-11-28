@@ -171,7 +171,9 @@ namespace BlackIceGPUTemp.Tray
                     float x = chartRect.Left + (chartRect.Width * i / (float)GridLineCount);
                     graphics.DrawLine(pen, x, chartRect.Bottom, x, chartRect.Bottom + 5);
 
-                    var timeOffset = TimeSpan.FromMinutes(TemperatureHistoryChartCalculator.VisibleRangeMinutes) * (GridLineCount - i) / GridLineCount;
+                    var timeOffset = TimeSpan.FromMinutes(
+                        TemperatureHistoryChartCalculator.VisibleRangeMinutes *
+                        (GridLineCount - i) / (double)GridLineCount);
                     var label = $"-{timeOffset.TotalMinutes:F0}min";
                     if (i == GridLineCount)
                     {
