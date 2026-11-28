@@ -1,13 +1,12 @@
 using System;
 using System.Drawing;
 using System.IO;
-using System.Runtime.Serialization.Json;
 using BlackIceGPUTemp.Settings;
 using Xunit;
 
 namespace BlackIceGPUTemp.Tests
 {
-    public class IconTextColorSettingsStoreTests
+    public class IconTextColorSettingsStoreTests : IDisposable
     {
         private readonly string _tempDirectory;
 
@@ -15,6 +14,20 @@ namespace BlackIceGPUTemp.Tests
         {
             _tempDirectory = Path.Combine(Path.GetTempPath(), "BlackIceGPUTemp.Tests", Guid.NewGuid().ToString());
             Directory.CreateDirectory(_tempDirectory);
+        }
+
+        public void Dispose()
+        {
+            try
+            {
+                if (Directory.Exists(_tempDirectory))
+                {
+                    Directory.Delete(_tempDirectory, true);
+                }
+            }
+            catch
+            {
+            }
         }
 
         private string GetSettingsFilePath() => Path.Combine(_tempDirectory, "settings.json");
