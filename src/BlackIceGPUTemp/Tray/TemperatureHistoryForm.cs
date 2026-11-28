@@ -1,6 +1,8 @@
 using System;
+using System.Collections.Generic;
 using System.Drawing;
 using System.Drawing.Drawing2D;
+using System.Linq;
 using System.Windows.Forms;
 using BlackIceGPUTemp.Monitoring.History;
 
@@ -59,10 +61,14 @@ namespace BlackIceGPUTemp.Tray
             {
                 return;
             }
+
+            var now = snapshot[snapshot.Count - 1].MonotonicTimestamp;
+            var visibleSamples = TemperatureHistoryChartCalculator.GetVisibleSamples(snapshot, now).ToList();
+
             DrawBackground(graphics, chartRect);
             DrawGridLines(graphics, chartRect);
-            DrawAxes(graphics, chartRect, snapshot);
-            DrawTemperatureLine(graphics, chartRect, snapshot);
+            DrawAxes(graphics, chartRect, visibleSamples, now);
+            DrawTemperatureLine(graphics, chartRect, visibleSamples, now);
         }
 
         protected override void OnVisibleChanged(EventArgs e)
@@ -137,7 +143,7 @@ namespace BlackIceGPUTemp.Tray
             }
         }
 
-        private void DrawAxes(Graphics graphics, Rectangle chartRect, IReadOnlyList<TemperatureHistorySample> snapshot)
+        private void DrawAxes(Graphics graphics, Rectangle chartRect, IReadOnlyList<TemperatureHistorySample> visibleSamples, TimeSpan now)
         {
             using (var pen = new Pen(Color.Black, 1))
             using (var font = new Font(FontFamily.GenericSansSerif, 8, FontStyle.Regular))
@@ -146,7 +152,7 @@ namespace BlackIceGPUTemp.Tray
                 graphics.DrawLine(pen, chartRect.Left, chartRect.Top, chartRect.Left, chartRect.Bottom);
                 graphics.DrawLine(pen, chartRect.Left, chartRect.Bottom, chartRect.Right, chartRect.Bottom);
 
-                var (minTemp, maxTemp) = TemperatureHistoryChartCalculator.CalculateTemperatureRange(snapshot);
+                var (minTemp, maxTemp) = TemperatureHistoryChartCalculator.CalculateTemperatureRange(visibleSamples);
                 var timeRange = TimeSpan.FromMinutes(TemperatureHistoryChartCalculator.VisibleRangeMinutes);
 
                 for (int i = 0; i <= GridLineCount; i++)
@@ -160,7 +166,6 @@ namespace BlackIceGPUTemp.Tray
                     graphics.DrawString(label, font, brush, chartRect.Left - YAxisLabelWidth + 5, y - labelSize.Height / 2);
                 }
 
-                var now = snapshot.Count > 0 ? snapshot[snapshot.Count - 1].MonotonicTimestamp : TimeSpan.Zero;
                 for (int i = 0; i <= GridLineCount; i++)
                 {
                     float x = chartRect.Left + (chartRect.Width * i / (float)GridLineCount);
@@ -178,18 +183,17 @@ namespace BlackIceGPUTemp.Tray
             }
         }
 
-        private void DrawTemperatureLine(Graphics graphics, Rectangle chartRect, IReadOnlyList<TemperatureHistorySample> snapshot)
+        private void DrawTemperatureLine(Graphics graphics, Rectangle chartRect, IReadOnlyList<TemperatureHistorySample> visibleSamples, TimeSpan now)
         {
-            var (minTemp, maxTemp) = TemperatureHistoryChartCalculator.CalculateTemperatureRange(snapshot);
+            var (minTemp, maxTemp) = TemperatureHistoryChartCalculator.CalculateTemperatureRange(visibleSamples);
             var timeRange = TimeSpan.FromMinutes(TemperatureHistoryChartCalculator.VisibleRangeMinutes);
-            var now = snapshot.Count > 0 ? snapshot[snapshot.Count - 1].MonotonicTimestamp : TimeSpan.Zero;
             var cutoff = now - timeRange;
 
             using (var pen = new Pen(Color.Red, 2))
             {
                 PointF? previousPoint = null;
 
-                foreach (var sample in TemperatureHistoryChartCalculator.GetVisibleSamples(snapshot, now))
+                foreach (var sample in visibleSamples)
                 {
                     if (!sample.TemperatureCelsius.HasValue)
                     {
