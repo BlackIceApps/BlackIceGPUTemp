@@ -213,7 +213,7 @@ namespace BlackIceGPUTemp.Tray
         {
             if (totalRangeMinutes <= 2)
             {
-                return $"-{timeOffset.TotalSeconds:F0}s";
+                return $"-{timeOffset.TotalSeconds:F1}s";
             }
             if (totalRangeMinutes <= 5)
             {
