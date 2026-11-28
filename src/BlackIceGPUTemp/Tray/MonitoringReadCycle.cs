@@ -2,6 +2,7 @@ using System;
 using System.Threading;
 using BlackIceGPUTemp.Monitoring;
 using BlackIceGPUTemp.Monitoring.Abstractions;
+using BlackIceGPUTemp.Monitoring.History;
 
 namespace BlackIceGPUTemp.Tray
 {
@@ -13,6 +14,7 @@ namespace BlackIceGPUTemp.Tray
         private readonly string _providerId;
         private readonly string _deviceId;
         private readonly string _deviceName;
+        private readonly TemperatureHistoryBuffer _historyBuffer;
 
         public MonitoringReadCycle(
             HardwareMonitorService monitorService,
@@ -20,7 +22,8 @@ namespace BlackIceGPUTemp.Tray
             Action<Exception> reportError,
             string providerId,
             string deviceId,
-            string deviceName)
+            string deviceName,
+            TemperatureHistoryBuffer historyBuffer)
         {
             _monitorService = monitorService ?? throw new ArgumentNullException(nameof(monitorService));
             _displayUpdater = displayUpdater ?? throw new ArgumentNullException(nameof(displayUpdater));
@@ -28,6 +31,7 @@ namespace BlackIceGPUTemp.Tray
             _providerId = providerId ?? throw new ArgumentNullException(nameof(providerId));
             _deviceId = deviceId ?? throw new ArgumentNullException(nameof(deviceId));
             _deviceName = deviceName ?? throw new ArgumentNullException(nameof(deviceName));
+            _historyBuffer = historyBuffer ?? throw new ArgumentNullException(nameof(historyBuffer));
         }
 
         public void Execute(CancellationToken cancellationToken, Func<bool> isDisposing)
@@ -53,18 +57,30 @@ namespace BlackIceGPUTemp.Tray
                     return;
                 }
 
+                if (success && reading != null)
+                {
+                    _historyBuffer.Add(reading);
+                }
+                else
+                {
+                    _historyBuffer.AddGap();
+                }
+
                 _displayUpdater.Update(_deviceName, success, reading, error);
             }
             catch (OperationCanceledException ex)
             {
-                if (!cancellationToken.IsCancellationRequested)
+                if (!cancellationToken.IsCancellationRequested && !isDisposing())
                 {
                     ReportAndUpdateUnavailable(ex, cancellationToken, isDisposing);
                 }
             }
             catch (Exception ex)
             {
-                ReportAndUpdateUnavailable(ex, cancellationToken, isDisposing);
+                if (!cancellationToken.IsCancellationRequested && !isDisposing())
+                {
+                    ReportAndUpdateUnavailable(ex, cancellationToken, isDisposing);
+                }
             }
         }
 
@@ -87,6 +103,8 @@ namespace BlackIceGPUTemp.Tray
             {
                 return;
             }
+
+            _historyBuffer.AddGap();
 
             _displayUpdater.Update(_deviceName, false, null);
         }
