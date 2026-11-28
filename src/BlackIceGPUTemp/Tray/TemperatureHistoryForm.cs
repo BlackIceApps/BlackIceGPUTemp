@@ -23,6 +23,14 @@ namespace BlackIceGPUTemp.Tray
 
         private const int GridLineCount = 5;
 
+        private const int AxisTickLength = 5;
+        private const int YAxisLabelOffset = 5;
+        private const int XAxisLabelOffset = 8;
+
+        private const float AxisPenWidth = 1f;
+        private const float GridPenWidth = 1f;
+        private const float TemperatureLinePenWidth = 2f;
+
         private readonly TemperatureHistoryBuffer _historyBuffer;
         private bool _allowClose = false;
 
@@ -49,6 +57,9 @@ namespace BlackIceGPUTemp.Tray
             graphics.SmoothingMode = SmoothingMode.AntiAlias;
             graphics.TextRenderingHint = System.Drawing.Text.TextRenderingHint.ClearTypeGridFit;
 
+            float dpi = DeviceDpi;
+            float dpiScale = dpi / 96f;
+
             var snapshot = _historyBuffer.GetSnapshot();
             if (snapshot.Count == 0)
             {
@@ -56,7 +67,7 @@ namespace BlackIceGPUTemp.Tray
                 return;
             }
 
-            var chartRect = GetChartRectangle();
+            var chartRect = GetChartRectangle(dpiScale);
             if (chartRect.Width <= 0 || chartRect.Height <= 0)
             {
                 return;
@@ -66,9 +77,9 @@ namespace BlackIceGPUTemp.Tray
             var visibleSamples = TemperatureHistoryChartCalculator.GetVisibleSamples(snapshot, now).ToList();
 
             DrawBackground(graphics, chartRect);
-            DrawGridLines(graphics, chartRect);
-            DrawAxes(graphics, chartRect, visibleSamples, now);
-            DrawTemperatureLine(graphics, chartRect, visibleSamples, now);
+            DrawGridLines(graphics, chartRect, dpiScale);
+            DrawAxes(graphics, chartRect, visibleSamples, now, dpiScale);
+            DrawTemperatureLine(graphics, chartRect, visibleSamples, now, dpiScale);
         }
 
         protected override void OnVisibleChanged(EventArgs e)
@@ -95,13 +106,20 @@ namespace BlackIceGPUTemp.Tray
             _allowClose = true;
         }
 
-        private Rectangle GetChartRectangle()
+        private Rectangle GetChartRectangle(float dpiScale)
         {
+            int scaledMarginLeft = (int)Math.Round(MarginLeft * dpiScale);
+            int scaledMarginRight = (int)Math.Round(MarginRight * dpiScale);
+            int scaledMarginTop = (int)Math.Round(MarginTop * dpiScale);
+            int scaledMarginBottom = (int)Math.Round(MarginBottom * dpiScale);
+            int scaledYAxisLabelWidth = (int)Math.Round(YAxisLabelWidth * dpiScale);
+            int scaledXAxisLabelHeight = (int)Math.Round(XAxisLabelHeight * dpiScale);
+
             return new Rectangle(
-                MarginLeft + YAxisLabelWidth,
-                MarginTop,
-                ClientSize.Width - MarginLeft - YAxisLabelWidth - MarginRight,
-                ClientSize.Height - MarginTop - MarginBottom - XAxisLabelHeight);
+                scaledMarginLeft + scaledYAxisLabelWidth,
+                scaledMarginTop,
+                ClientSize.Width - scaledMarginLeft - scaledYAxisLabelWidth - scaledMarginRight,
+                ClientSize.Height - scaledMarginTop - scaledMarginBottom - scaledXAxisLabelHeight);
         }
 
         private void DrawEmptyState(Graphics graphics)
@@ -125,9 +143,10 @@ namespace BlackIceGPUTemp.Tray
             }
         }
 
-        private void DrawGridLines(Graphics graphics, Rectangle chartRect)
+        private void DrawGridLines(Graphics graphics, Rectangle chartRect, float dpiScale)
         {
-            using (var pen = new Pen(Color.LightGray, 1))
+            float scaledGridPenWidth = GridPenWidth * dpiScale;
+            using (var pen = new Pen(Color.LightGray, scaledGridPenWidth))
             {
                 for (int i = 1; i < GridLineCount; i++)
                 {
@@ -143,9 +162,14 @@ namespace BlackIceGPUTemp.Tray
             }
         }
 
-        private void DrawAxes(Graphics graphics, Rectangle chartRect, IReadOnlyList<TemperatureHistorySample> visibleSamples, TimeSpan now)
+        private void DrawAxes(Graphics graphics, Rectangle chartRect, IReadOnlyList<TemperatureHistorySample> visibleSamples, TimeSpan now, float dpiScale)
         {
-            using (var pen = new Pen(Color.Black, 1))
+            float scaledAxisPenWidth = AxisPenWidth * dpiScale;
+            int scaledTickLength = (int)Math.Round(AxisTickLength * dpiScale);
+            int scaledYAxisLabelOffset = (int)Math.Round(YAxisLabelOffset * dpiScale);
+            int scaledXAxisLabelOffset = (int)Math.Round(XAxisLabelOffset * dpiScale);
+
+            using (var pen = new Pen(Color.Black, scaledAxisPenWidth))
             using (var font = new Font(FontFamily.GenericSansSerif, 8, FontStyle.Regular))
             using (var brush = new SolidBrush(Color.Black))
             {
@@ -159,17 +183,17 @@ namespace BlackIceGPUTemp.Tray
                 {
                     float temp = minTemp + (maxTemp - minTemp) * i / GridLineCount;
                     float y = chartRect.Bottom - (chartRect.Height * i / (float)GridLineCount);
-                    graphics.DrawLine(pen, chartRect.Left - 5, y, chartRect.Left, y);
+                    graphics.DrawLine(pen, chartRect.Left - scaledTickLength, y, chartRect.Left, y);
 
                     var label = temp.ToString("F0") + "°C";
                     var labelSize = graphics.MeasureString(label, font);
-                    graphics.DrawString(label, font, brush, chartRect.Left - YAxisLabelWidth + 5, y - labelSize.Height / 2);
+                    graphics.DrawString(label, font, brush, chartRect.Left - (int)Math.Round(YAxisLabelWidth * dpiScale) + scaledYAxisLabelOffset, y - labelSize.Height / 2);
                 }
 
                 for (int i = 0; i <= GridLineCount; i++)
                 {
                     float x = chartRect.Left + (chartRect.Width * i / (float)GridLineCount);
-                    graphics.DrawLine(pen, x, chartRect.Bottom, x, chartRect.Bottom + 5);
+                    graphics.DrawLine(pen, x, chartRect.Bottom, x, chartRect.Bottom + scaledTickLength);
 
                     var timeOffset = TimeSpan.FromMinutes(
                         TemperatureHistoryChartCalculator.VisibleRangeMinutes *
@@ -180,18 +204,19 @@ namespace BlackIceGPUTemp.Tray
                         label = "Now";
                     }
                     var labelSize = graphics.MeasureString(label, font);
-                    graphics.DrawString(label, font, brush, x - labelSize.Width / 2, chartRect.Bottom + 8);
+                    graphics.DrawString(label, font, brush, x - labelSize.Width / 2, chartRect.Bottom + scaledXAxisLabelOffset);
                 }
             }
         }
 
-        private void DrawTemperatureLine(Graphics graphics, Rectangle chartRect, IReadOnlyList<TemperatureHistorySample> visibleSamples, TimeSpan now)
+        private void DrawTemperatureLine(Graphics graphics, Rectangle chartRect, IReadOnlyList<TemperatureHistorySample> visibleSamples, TimeSpan now, float dpiScale)
         {
             var (minTemp, maxTemp) = TemperatureHistoryChartCalculator.CalculateTemperatureRange(visibleSamples);
             var timeRange = TimeSpan.FromMinutes(TemperatureHistoryChartCalculator.VisibleRangeMinutes);
             var cutoff = now - timeRange;
 
-            using (var pen = new Pen(Color.Red, 2))
+            float scaledTemperatureLinePenWidth = TemperatureLinePenWidth * dpiScale;
+            using (var pen = new Pen(Color.Red, scaledTemperatureLinePenWidth))
             {
                 PointF? previousPoint = null;
 
