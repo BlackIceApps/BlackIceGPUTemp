@@ -280,18 +280,18 @@ namespace BlackIceGPUTemp.Tests
         }
 
         [Fact]
-        public void CalculateVisibleTimeRange_EmptyHistory_ReturnsMinimumRange()
+        public void CalculateVisibleTimeRange_EmptyHistory_ReturnsOneSecond()
         {
             var snapshot = new List<TemperatureHistorySample>();
             var now = TimeSpan.FromMinutes(100);
 
             var range = TemperatureHistoryChartCalculator.CalculateVisibleTimeRange(snapshot, now);
 
-            Assert.Equal(TimeSpan.FromMinutes(TemperatureHistoryChartCalculator.MinVisibleRangeMinutes), range);
+            Assert.Equal(TimeSpan.FromSeconds(TemperatureHistoryChartCalculator.MinVisibleRangeSeconds), range);
         }
 
         [Fact]
-        public void CalculateVisibleTimeRange_SingleSample_ReturnsMinimumRange()
+        public void CalculateVisibleTimeRange_SingleSample_ReturnsOneSecond()
         {
             var snapshot = new List<TemperatureHistorySample>
             {
@@ -301,11 +301,11 @@ namespace BlackIceGPUTemp.Tests
 
             var range = TemperatureHistoryChartCalculator.CalculateVisibleTimeRange(snapshot, now);
 
-            Assert.Equal(TimeSpan.FromMinutes(TemperatureHistoryChartCalculator.MinVisibleRangeMinutes), range);
+            Assert.Equal(TimeSpan.FromSeconds(TemperatureHistoryChartCalculator.MinVisibleRangeSeconds), range);
         }
 
         [Fact]
-        public void CalculateVisibleTimeRange_SeveralSeconds_ReturnsMinimumRange()
+        public void CalculateVisibleTimeRange_SeveralSeconds_ReturnsActualRange()
         {
             var snapshot = new List<TemperatureHistorySample>
             {
@@ -316,7 +316,7 @@ namespace BlackIceGPUTemp.Tests
 
             var range = TemperatureHistoryChartCalculator.CalculateVisibleTimeRange(snapshot, now);
 
-            Assert.Equal(TimeSpan.FromMinutes(TemperatureHistoryChartCalculator.MinVisibleRangeMinutes), range);
+            Assert.Equal(TimeSpan.FromSeconds(30), range);
         }
 
         [Fact]
@@ -471,12 +471,12 @@ namespace BlackIceGPUTemp.Tests
         }
 
         [Fact]
-        public void MapSampleToPoint_MinimumRange_MapsCorrectly()
+        public void MapSampleToPoint_OneSecondRange_MapsCorrectly()
         {
             var chartRect = new System.Drawing.Rectangle(100, 50, 600, 300);
             var snapshot = new List<TemperatureHistorySample>
             {
-                CreateSample(99.9, 65.0)
+                CreateSample(99.98333, 65.0) // 100 - 1/60 minutes = 99.98333
             };
             var now = TimeSpan.FromMinutes(100);
             var timeRange = TemperatureHistoryChartCalculator.CalculateVisibleTimeRange(snapshot, now);
@@ -484,11 +484,11 @@ namespace BlackIceGPUTemp.Tests
             var minTemp = 60.0f;
             var maxTemp = 70.0f;
 
-            var sample = CreateSample(99.9, 65.0);
+            var sample = CreateSample(99.98333, 65.0);
             var point = TemperatureHistoryChartCalculator.MapSampleToPoint(sample, chartRect, cutoff, timeRange, minTemp, maxTemp);
 
             Assert.True(point.HasValue);
-            Assert.Equal(chartRect.Left + 540.0f, point.Value.X, 2);
+            Assert.Equal(chartRect.Left, point.Value.X, 1);
         }
 
         [Fact]

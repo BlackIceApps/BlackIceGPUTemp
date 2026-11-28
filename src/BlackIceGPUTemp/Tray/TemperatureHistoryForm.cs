@@ -170,8 +170,6 @@ namespace BlackIceGPUTemp.Tray
             int scaledXAxisLabelOffset = TemperatureHistoryChartCalculator.ScaleForDpi(XAxisLabelOffset, dpi);
             int scaledYAxisLabelWidth = TemperatureHistoryChartCalculator.ScaleForDpi(YAxisLabelWidth, dpi);
 
-            var cutoff = now - timeRange;
-
             using (var pen = new Pen(Color.Black, scaledAxisPenWidth))
             using (var font = new Font(FontFamily.GenericSansSerif, 8, FontStyle.Regular))
             using (var brush = new SolidBrush(Color.Black))

@@ -9,7 +9,7 @@ namespace BlackIceGPUTemp.Tray
     {
         public const float MinTemperatureRange = 10.0f;
         public const int MaxVisibleRangeMinutes = 100;
-        public const int MinVisibleRangeMinutes = 1;
+        public const int MinVisibleRangeSeconds = 1;
         private const float BaseDpi = 96f;
 
         public static int ScaleForDpi(int logicalPixels, float dpi)
@@ -86,24 +86,24 @@ namespace BlackIceGPUTemp.Tray
         {
             if (snapshot.Count == 0)
             {
-                return TimeSpan.FromMinutes(MinVisibleRangeMinutes);
+                return TimeSpan.FromSeconds(MinVisibleRangeSeconds);
             }
 
             var oldestSample = snapshot[0].MonotonicTimestamp;
             var range = now - oldestSample;
-            var totalMinutes = range.TotalMinutes;
+            var totalSeconds = range.TotalSeconds;
 
-            if (totalMinutes < MinVisibleRangeMinutes)
+            if (totalSeconds < MinVisibleRangeSeconds)
             {
-                return TimeSpan.FromMinutes(MinVisibleRangeMinutes);
+                return TimeSpan.FromSeconds(MinVisibleRangeSeconds);
             }
 
-            if (totalMinutes > MaxVisibleRangeMinutes)
+            if (totalSeconds > MaxVisibleRangeMinutes * 60)
             {
                 return TimeSpan.FromMinutes(MaxVisibleRangeMinutes);
             }
 
-            return TimeSpan.FromMinutes(totalMinutes);
+            return range;
         }
 
         public static IEnumerable<TemperatureHistorySample> GetVisibleSamples(
