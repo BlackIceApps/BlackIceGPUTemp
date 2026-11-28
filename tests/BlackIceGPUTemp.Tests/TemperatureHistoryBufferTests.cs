@@ -189,6 +189,38 @@ namespace BlackIceGPUTemp.Tests
         }
 
         [Fact]
+        public void GetSnapshot_AllSamplesExpired_RemovesAllSamples()
+        {
+            var clock = new FakeClock();
+            var buffer = new TemperatureHistoryBuffer(clock);
+
+            clock.Advance(TimeSpan.FromMinutes(10));
+            buffer.Add(new TemperatureReading(50.0, "GPU", DateTimeOffset.UtcNow));
+
+            clock.Advance(TimeSpan.FromMinutes(100));
+            var snapshot = buffer.GetSnapshot();
+
+            Assert.Empty(snapshot);
+        }
+
+        [Fact]
+        public void Add_AllSamplesExpired_RemovesOldSamplesBeforeKeepingNewSample()
+        {
+            var clock = new FakeClock();
+            var buffer = new TemperatureHistoryBuffer(clock);
+
+            clock.Advance(TimeSpan.FromMinutes(10));
+            buffer.Add(new TemperatureReading(50.0, "GPU", DateTimeOffset.UtcNow));
+
+            clock.Advance(TimeSpan.FromMinutes(100));
+            buffer.Add(new TemperatureReading(60.0, "GPU", DateTimeOffset.UtcNow));
+
+            var snapshot = buffer.GetSnapshot();
+            Assert.Single(snapshot);
+            Assert.Equal(60.0, snapshot[0].TemperatureCelsius);
+        }
+
+        [Fact]
         public void GetSnapshot_ReturnsIndependentCopy()
         {
             var clock = new FakeClock();

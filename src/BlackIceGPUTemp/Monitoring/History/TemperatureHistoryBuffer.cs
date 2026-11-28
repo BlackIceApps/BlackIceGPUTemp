@@ -24,9 +24,9 @@ namespace BlackIceGPUTemp.Monitoring.History
                 throw new ArgumentNullException(nameof(reading));
             }
 
-            var timestamp = _clock.Elapsed;
             lock (_lock)
             {
+                var timestamp = _clock.Elapsed;
                 _samples.Add(new TemperatureHistorySample(timestamp, reading.Celsius));
                 RemoveExpiredSamples(timestamp);
             }
@@ -34,9 +34,9 @@ namespace BlackIceGPUTemp.Monitoring.History
 
         public void AddGap()
         {
-            var timestamp = _clock.Elapsed;
             lock (_lock)
             {
+                var timestamp = _clock.Elapsed;
                 _samples.Add(new TemperatureHistorySample(timestamp, null));
                 RemoveExpiredSamples(timestamp);
             }
@@ -44,9 +44,9 @@ namespace BlackIceGPUTemp.Monitoring.History
 
         public IReadOnlyList<TemperatureHistorySample> GetSnapshot()
         {
-            var timestamp = _clock.Elapsed;
             lock (_lock)
             {
+                var timestamp = _clock.Elapsed;
                 RemoveExpiredSamples(timestamp);
                 return new ReadOnlyCollection<TemperatureHistorySample>(new List<TemperatureHistorySample>(_samples));
             }
@@ -56,7 +56,11 @@ namespace BlackIceGPUTemp.Monitoring.History
         {
             var cutoff = currentTime - _retentionPeriod;
             var index = _samples.FindIndex(s => s.MonotonicTimestamp >= cutoff);
-            if (index > 0)
+            if (index == -1)
+            {
+                _samples.Clear();
+            }
+            else if (index > 0)
             {
                 _samples.RemoveRange(0, index);
             }
