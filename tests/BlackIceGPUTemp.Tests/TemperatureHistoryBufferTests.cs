@@ -236,7 +236,7 @@ namespace BlackIceGPUTemp.Tests
 
             var snapshot2 = buffer.GetSnapshot();
 
-            Assert.Equal(1, snapshot1.Count);
+            Assert.Single(snapshot1);
             Assert.Equal(2, snapshot2.Count);
             Assert.Equal(50.0, snapshot1[0].TemperatureCelsius);
         }
@@ -267,7 +267,7 @@ namespace BlackIceGPUTemp.Tests
         }
 
         [Fact]
-        public void Concurrency_AddAndGetSnapshot_DoesNotCorruptCollection()
+        public async Task Concurrency_AddAndGetSnapshot_DoesNotCorruptCollection()
         {
             var clock = new FakeClock();
             var buffer = new TemperatureHistoryBuffer(clock);
@@ -315,7 +315,7 @@ namespace BlackIceGPUTemp.Tests
                 });
             }
 
-            Task.WaitAll(tasks);
+            await Task.WhenAll(tasks);
 
             Assert.Empty(errors);
 
