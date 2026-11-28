@@ -9,13 +9,15 @@ namespace BlackIceGPUTemp.Tray
     {
         None = 0,
         Exit = 1,
-        Retry = 2
+        Retry = 2,
+        TextColor = 3
     }
 
     internal sealed class TrayMenu
     {
         private const int MenuExitId = 1001;
         private const int MenuRetryId = 1002;
+        private const int MenuTextColorId = 1003;
         private const uint TPM_RIGHTALIGN = 0x0008;
         private const uint TPM_BOTTOMALIGN = 0x0020;
         private const uint TPM_RIGHTBUTTON = 0x0002;
@@ -65,6 +67,11 @@ namespace BlackIceGPUTemp.Tray
                     }
                 }
 
+                if (!AppendMenu(hMenu, 0x00000000, (uint)MenuTextColorId, "Text color..."))
+                {
+                    return TrayMenuResult.None;
+                }
+
                 if (!AppendMenu(hMenu, 0x00000000, (uint)MenuExitId, "Exit"))
                 {
                     return TrayMenuResult.None;
@@ -85,6 +92,10 @@ namespace BlackIceGPUTemp.Tray
                 if (result == MenuRetryId)
                 {
                     return TrayMenuResult.Retry;
+                }
+                if (result == MenuTextColorId)
+                {
+                    return TrayMenuResult.TextColor;
                 }
                 return TrayMenuResult.None;
             }
