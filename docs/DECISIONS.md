@@ -113,3 +113,7 @@ This is an intentional decision based on the expected low logging volume during 
 Automatic log rotation, size limits, and log retention management are not required for the current application scope.
 
 Reconsider this decision only if real-world usage shows sustained log growth or log files becoming impractically large.
+
+### Configurable Tray Icon Text Color
+
+The tray menu allows users to change the temperature text color using the standard Windows color dialog. Only the text color is configurable; the icon background remains transparent. The selected color is persisted in `%LocalAppData%\BlackIceGPUTemp\settings.json` using the `IconTextColor` field (`#RRGGBB`). White is used when the setting is missing or invalid. Settings errors must not prevent application startup or terminate the application.
