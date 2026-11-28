@@ -50,7 +50,7 @@ namespace BlackIceGPUTemp.Tests
         public void Execute_AllStepsCalledInCorrectOrder()
         {
             var executionOrder = new List<int>();
-            var lifecycle = new FakeLifecycle(disconnectCallback: () => executionOrder.Add(12));
+            var lifecycle = new FakeLifecycle(disconnectCallback: () => executionOrder.Add(13));
 
             var cleanup = new MonitoringShutdownCleanup(
                 stopTimer: () => executionOrder.Add(1),
@@ -67,11 +67,12 @@ namespace BlackIceGPUTemp.Tests
                 hideNotifyIcon: () => executionOrder.Add(8),
                 disposeNotifyIcon: () => executionOrder.Add(9),
                 disposeCurrentIcon: () => executionOrder.Add(10),
-                disposeUiDispatcher: () => executionOrder.Add(11));
+                disposeTemperatureHistoryForm: () => executionOrder.Add(11),
+                disposeUiDispatcher: () => executionOrder.Add(12));
 
             cleanup.Execute();
 
-            Assert.Equal(new[] { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12 }, executionOrder);
+            Assert.Equal(new[] { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13 }, executionOrder);
             Assert.Equal(1, lifecycle.DisconnectCallCount);
         }
 
@@ -79,7 +80,7 @@ namespace BlackIceGPUTemp.Tests
         public void Execute_HideNotifyIconThrows_DisposeAndRemainingStepsExecute()
         {
             var executionOrder = new List<int>();
-            var lifecycle = new FakeLifecycle(disconnectCallback: () => executionOrder.Add(12));
+            var lifecycle = new FakeLifecycle(disconnectCallback: () => executionOrder.Add(13));
 
             var cleanup = new MonitoringShutdownCleanup(
                 stopTimer: () => executionOrder.Add(1),
@@ -92,11 +93,12 @@ namespace BlackIceGPUTemp.Tests
                 hideNotifyIcon: () => { executionOrder.Add(8); throw new InvalidOperationException("hide failed"); },
                 disposeNotifyIcon: () => executionOrder.Add(9),
                 disposeCurrentIcon: () => executionOrder.Add(10),
-                disposeUiDispatcher: () => executionOrder.Add(11));
+                disposeTemperatureHistoryForm: () => executionOrder.Add(11),
+                disposeUiDispatcher: () => executionOrder.Add(12));
 
             cleanup.Execute();
 
-            Assert.Equal(new[] { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12 }, executionOrder);
+            Assert.Equal(new[] { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13 }, executionOrder);
             Assert.Equal(1, lifecycle.DisconnectCallCount);
         }
 
@@ -117,11 +119,12 @@ namespace BlackIceGPUTemp.Tests
                 hideNotifyIcon: () => executionOrder.Add(8),
                 disposeNotifyIcon: () => executionOrder.Add(9),
                 disposeCurrentIcon: () => executionOrder.Add(10),
-                disposeUiDispatcher: () => executionOrder.Add(11));
+                disposeTemperatureHistoryForm: () => executionOrder.Add(11),
+                disposeUiDispatcher: () => executionOrder.Add(12));
 
             cleanup.Execute();
 
-            Assert.Equal(new[] { 1, 2, 3, 4, 5, 7, 8, 9, 10 }, executionOrder);
+            Assert.Equal(new[] { 1, 2, 3, 4, 5, 7, 8, 9, 10, 11, 12 }, executionOrder);
         }
 
         [Fact]
@@ -141,12 +144,13 @@ namespace BlackIceGPUTemp.Tests
                 hideNotifyIcon: () => executionOrder.Add(8),
                 disposeNotifyIcon: () => executionOrder.Add(9),
                 disposeCurrentIcon: () => executionOrder.Add(10),
-                disposeUiDispatcher: () => executionOrder.Add(11),
+                disposeTemperatureHistoryForm: () => executionOrder.Add(11),
+                disposeUiDispatcher: () => executionOrder.Add(12),
                 logger: (_, _) => throw new InvalidOperationException("logger failed"));
 
             cleanup.Execute();
 
-            Assert.Equal(new[] { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11 }, executionOrder);
+            Assert.Equal(new[] { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12 }, executionOrder);
         }
 
         [Fact]
@@ -166,11 +170,12 @@ namespace BlackIceGPUTemp.Tests
                 hideNotifyIcon: () => executionOrder.Add(8),
                 disposeNotifyIcon: () => executionOrder.Add(9),
                 disposeCurrentIcon: () => executionOrder.Add(10),
-                disposeUiDispatcher: () => executionOrder.Add(11));
+                disposeTemperatureHistoryForm: () => executionOrder.Add(11),
+                disposeUiDispatcher: () => executionOrder.Add(12));
 
             cleanup.Execute();
 
-            Assert.Equal(new[] { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11 }, executionOrder);
+            Assert.Equal(new[] { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12 }, executionOrder);
             Assert.Equal(0, lifecycle.DisconnectCallCount);
         }
 
@@ -193,11 +198,12 @@ namespace BlackIceGPUTemp.Tests
                 hideNotifyIcon: () => executionOrder.Add(8),
                 disposeNotifyIcon: () => executionOrder.Add(9),
                 disposeCurrentIcon: () => executionOrder.Add(10),
-                disposeUiDispatcher: () => { uiDispatcherDisposed = true; executionOrder.Add(11); });
+                disposeTemperatureHistoryForm: () => executionOrder.Add(11),
+                disposeUiDispatcher: () => { uiDispatcherDisposed = true; executionOrder.Add(12); });
 
             cleanup.Execute();
 
-            Assert.Equal(new[] { 1, 2, 3, 4, 5, 7, 8, 9, 10 }, executionOrder);
+            Assert.Equal(new[] { 1, 2, 3, 4, 5, 7, 8, 9, 10, 11 }, executionOrder);
             Assert.False(tokenSourceDisposed);
             Assert.False(uiDispatcherDisposed);
             Assert.Equal(0, lifecycle.DisconnectCallCount);
@@ -222,7 +228,8 @@ namespace BlackIceGPUTemp.Tests
                 hideNotifyIcon: () => executionOrder.Add(8),
                 disposeNotifyIcon: () => executionOrder.Add(9),
                 disposeCurrentIcon: () => executionOrder.Add(10),
-                disposeUiDispatcher: () => { uiDispatcherDisposed = true; executionOrder.Add(11); });
+                disposeTemperatureHistoryForm: () => executionOrder.Add(11),
+                disposeUiDispatcher: () => { uiDispatcherDisposed = true; executionOrder.Add(12); });
 
             cleanup.Execute();
 
@@ -232,9 +239,10 @@ namespace BlackIceGPUTemp.Tests
             Assert.Contains(8, executionOrder);
             Assert.Contains(9, executionOrder);
             Assert.Contains(10, executionOrder);
+            Assert.Contains(11, executionOrder);
             Assert.DoesNotContain(6, executionOrder);
-            Assert.DoesNotContain(11, executionOrder);
             Assert.DoesNotContain(12, executionOrder);
+            Assert.DoesNotContain(13, executionOrder);
             Assert.Equal(0, lifecycle.DisconnectCallCount);
         }
 
@@ -242,7 +250,7 @@ namespace BlackIceGPUTemp.Tests
         public void Execute_WaitForIdleSucceeds_DisconnectsProviderOnceAtEnd()
         {
             var executionOrder = new List<int>();
-            var lifecycle = new FakeLifecycle(disconnectCallback: () => executionOrder.Add(12));
+            var lifecycle = new FakeLifecycle(disconnectCallback: () => executionOrder.Add(13));
 
             var cleanup = new MonitoringShutdownCleanup(
                 stopTimer: () => executionOrder.Add(1),
@@ -255,13 +263,14 @@ namespace BlackIceGPUTemp.Tests
                 hideNotifyIcon: () => executionOrder.Add(8),
                 disposeNotifyIcon: () => executionOrder.Add(9),
                 disposeCurrentIcon: () => executionOrder.Add(10),
-                disposeUiDispatcher: () => executionOrder.Add(11));
+                disposeTemperatureHistoryForm: () => executionOrder.Add(11),
+                disposeUiDispatcher: () => executionOrder.Add(12));
 
             cleanup.Execute();
 
-            Assert.Equal(new[] { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12 }, executionOrder);
+            Assert.Equal(new[] { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13 }, executionOrder);
             Assert.Equal(1, lifecycle.DisconnectCallCount);
-            Assert.Equal(12, executionOrder[executionOrder.Count - 1]);
+            Assert.Equal(13, executionOrder[executionOrder.Count - 1]);
         }
 
         [Fact]
@@ -280,11 +289,12 @@ namespace BlackIceGPUTemp.Tests
                 hideNotifyIcon: () => executionOrder.Add(8),
                 disposeNotifyIcon: () => executionOrder.Add(9),
                 disposeCurrentIcon: () => executionOrder.Add(10),
-                disposeUiDispatcher: () => executionOrder.Add(11));
+                disposeTemperatureHistoryForm: () => executionOrder.Add(11),
+                disposeUiDispatcher: () => executionOrder.Add(12));
 
             cleanup.Execute();
 
-            Assert.Equal(new[] { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11 }, executionOrder);
+            Assert.Equal(new[] { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12 }, executionOrder);
         }
 
         [Fact]
@@ -292,7 +302,7 @@ namespace BlackIceGPUTemp.Tests
         {
             var executionOrder = new List<int>();
             var lifecycle = new FakeLifecycle(
-                disconnectCallback: () => executionOrder.Add(12),
+                disconnectCallback: () => executionOrder.Add(13),
                 disconnectException: new InvalidOperationException("disconnect failed"));
 
             var cleanup = new MonitoringShutdownCleanup(
@@ -306,28 +316,30 @@ namespace BlackIceGPUTemp.Tests
                 hideNotifyIcon: () => executionOrder.Add(8),
                 disposeNotifyIcon: () => executionOrder.Add(9),
                 disposeCurrentIcon: () => executionOrder.Add(10),
-                disposeUiDispatcher: () => executionOrder.Add(11));
+                disposeTemperatureHistoryForm: () => executionOrder.Add(11),
+                disposeUiDispatcher: () => executionOrder.Add(12));
 
             cleanup.Execute();
 
-            Assert.Equal(new[] { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12 }, executionOrder);
+            Assert.Equal(new[] { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13 }, executionOrder);
             Assert.Equal(1, lifecycle.DisconnectCallCount);
         }
 
         public static TheoryData<int, string, int[]> StepExceptionTestCases => new()
         {
-            { 1, "Stop timer", new[] { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12 } },
-            { 2, "Stop and take lifecycle", new[] { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11 } },
-            { 3, "Stop executor", new[] { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12 } },
-            { 4, "Cancel token source", new[] { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12 } },
-            { 5, "WaitForIdle", new[] { 1, 2, 3, 4, 5, 7, 8, 9, 10 } },
-            { 6, "Dispose token source", new[] { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12 } },
-            { 7, "Dispose timer", new[] { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12 } },
-            { 8, "Hide NotifyIcon", new[] { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12 } },
-            { 9, "Dispose NotifyIcon", new[] { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12 } },
-            { 10, "Dispose current icon", new[] { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12 } },
-            { 11, "Dispose UI dispatcher", new[] { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12 } },
-            { 12, "Disconnect provider", new[] { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12 } },
+            { 1, "Stop timer", new[] { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13 } },
+            { 2, "Stop and take lifecycle", new[] { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12 } },
+            { 3, "Stop executor", new[] { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13 } },
+            { 4, "Cancel token source", new[] { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13 } },
+            { 5, "WaitForIdle", new[] { 1, 2, 3, 4, 5, 7, 8, 9, 10, 11 } },
+            { 6, "Dispose token source", new[] { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13 } },
+            { 7, "Dispose timer", new[] { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13 } },
+            { 8, "Hide NotifyIcon", new[] { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13 } },
+            { 9, "Dispose NotifyIcon", new[] { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13 } },
+            { 10, "Dispose current icon", new[] { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13 } },
+            { 11, "Dispose temperature history form", new[] { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13 } },
+            { 12, "Dispose UI dispatcher", new[] { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13 } },
+            { 13, "Disconnect provider", new[] { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13 } },
         };
 
         [Theory]
@@ -335,9 +347,9 @@ namespace BlackIceGPUTemp.Tests
         public void Execute_StepThrows_AllSafeStepsExecute(int failingStep, string stepName, int[] expectedOrder)
         {
             var executionOrder = new List<int>();
-            var lifecycle = failingStep == 12
-                ? new FakeLifecycle(disconnectCallback: () => executionOrder.Add(12), disconnectException: new InvalidOperationException("Disconnect provider failed"))
-                : new FakeLifecycle(disconnectCallback: () => executionOrder.Add(12));
+            var lifecycle = failingStep == 13
+                ? new FakeLifecycle(disconnectCallback: () => executionOrder.Add(13), disconnectException: new InvalidOperationException("Disconnect provider failed"))
+                : new FakeLifecycle(disconnectCallback: () => executionOrder.Add(13));
 
             Func<int, string, Action> createThrowingAction = (int step, string name) => () =>
             {
@@ -360,7 +372,8 @@ namespace BlackIceGPUTemp.Tests
                 hideNotifyIcon: failingStep == 8 ? createThrowingAction(8, "Hide NotifyIcon") : () => executionOrder.Add(8),
                 disposeNotifyIcon: failingStep == 9 ? createThrowingAction(9, "Dispose NotifyIcon") : () => executionOrder.Add(9),
                 disposeCurrentIcon: failingStep == 10 ? createThrowingAction(10, "Dispose current icon") : () => executionOrder.Add(10),
-                disposeUiDispatcher: failingStep == 11 ? createThrowingAction(11, "Dispose UI dispatcher") : () => executionOrder.Add(11));
+                disposeTemperatureHistoryForm: failingStep == 11 ? createThrowingAction(11, "Dispose temperature history form") : () => executionOrder.Add(11),
+                disposeUiDispatcher: failingStep == 12 ? createThrowingAction(12, "Dispose UI dispatcher") : () => executionOrder.Add(12));
 
             cleanup.Execute();
 
