@@ -8,7 +8,8 @@ Temperature is read through **AMD ADLX** (`amdadlx64.dll`) as **GPU Edge** tempe
 
 - Temperature displayed on the tray icon (monitoring scheduled approximately once per second)
 - Tooltip with device name and status
-- Context menu: **Exit**, and **Retry** when initialization failed
+- Configurable temperature text color in the system tray icon, with the selected color persisted between application restarts
+- Context menu: **Exit**, **Text color...** and **Retry** when initialization failed
 - Single instance per Windows user session
 - No installer, no elevation required for normal ADLX temperature reading
 - Modular GPU provider architecture (V1 ships AMD ADLX only)
@@ -37,9 +38,18 @@ Run `BlackIceGPUTemp.exe` — no installation required.
 3. Hover the icon for device name and status.
 4. Right-click the icon:
    - **Retry** — only when GPU monitoring failed to initialize (same flow as startup)
+   - **Text color...** — opens a color picker that lets you change the temperature text color. The change is applied immediately and saved for subsequent application launches. The icon background remains transparent
    - **Exit** — quit the application
 
 If another instance is already running in the same user session, a new launch **exits silently** (no second tray icon, no notification).
+
+### Settings
+
+The selected tray temperature text color is stored in:
+
+`%LocalAppData%\BlackIceGPUTemp\settings.json`
+
+If the setting is missing or invalid, the application uses white. Settings read or write errors do not prevent normal application operation.
 
 ### Logs
 
