@@ -29,7 +29,7 @@ namespace BlackIceGPUTemp.Tray
 
         private const float AxisPenWidth = 1f;
         private const float GridPenWidth = 1f;
-        private const float TemperatureLinePenWidth = 2f;
+        private const float TemperatureLinePenWidth = 1f;
 
         private readonly TemperatureHistoryBuffer _historyBuffer;
         private bool _allowClose = false;
@@ -73,12 +73,13 @@ namespace BlackIceGPUTemp.Tray
             }
 
             var now = snapshot[snapshot.Count - 1].MonotonicTimestamp;
+            var timeRange = TemperatureHistoryChartCalculator.CalculateVisibleTimeRange(snapshot, now);
             var visibleSamples = TemperatureHistoryChartCalculator.GetVisibleSamples(snapshot, now).ToList();
 
             DrawBackground(graphics, chartRect);
             DrawGridLines(graphics, chartRect, dpi);
-            DrawAxes(graphics, chartRect, visibleSamples, now, dpi);
-            DrawTemperatureLine(graphics, chartRect, visibleSamples, now, dpi);
+            DrawAxes(graphics, chartRect, visibleSamples, now, timeRange, dpi);
+            DrawTemperatureLine(graphics, chartRect, visibleSamples, now, timeRange, dpi);
         }
 
         protected override void OnVisibleChanged(EventArgs e)
@@ -161,7 +162,7 @@ namespace BlackIceGPUTemp.Tray
             }
         }
 
-        private void DrawAxes(Graphics graphics, Rectangle chartRect, IReadOnlyList<TemperatureHistorySample> visibleSamples, TimeSpan now, float dpi)
+        private void DrawAxes(Graphics graphics, Rectangle chartRect, IReadOnlyList<TemperatureHistorySample> visibleSamples, TimeSpan now, TimeSpan timeRange, float dpi)
         {
             float scaledAxisPenWidth = TemperatureHistoryChartCalculator.ScaleForDpi(AxisPenWidth, dpi);
             int scaledTickLength = TemperatureHistoryChartCalculator.ScaleForDpi(AxisTickLength, dpi);
@@ -177,7 +178,6 @@ namespace BlackIceGPUTemp.Tray
                 graphics.DrawLine(pen, chartRect.Left, chartRect.Bottom, chartRect.Right, chartRect.Bottom);
 
                 var (minTemp, maxTemp) = TemperatureHistoryChartCalculator.CalculateTemperatureRange(visibleSamples);
-                var timeRange = TimeSpan.FromMinutes(TemperatureHistoryChartCalculator.VisibleRangeMinutes);
 
                 for (int i = 0; i <= GridLineCount; i++)
                 {
@@ -196,9 +196,9 @@ namespace BlackIceGPUTemp.Tray
                     graphics.DrawLine(pen, x, chartRect.Bottom, x, chartRect.Bottom + scaledTickLength);
 
                     var timeOffset = TimeSpan.FromMinutes(
-                        TemperatureHistoryChartCalculator.VisibleRangeMinutes *
+                        timeRange.TotalMinutes *
                         (GridLineCount - i) / (double)GridLineCount);
-                    var label = $"-{timeOffset.TotalMinutes:F0}min";
+                    var label = FormatTimeLabel(timeOffset, timeRange.TotalMinutes);
                     if (i == GridLineCount)
                     {
                         label = "Now";
@@ -209,10 +209,22 @@ namespace BlackIceGPUTemp.Tray
             }
         }
 
-        private void DrawTemperatureLine(Graphics graphics, Rectangle chartRect, IReadOnlyList<TemperatureHistorySample> visibleSamples, TimeSpan now, float dpi)
+        private string FormatTimeLabel(TimeSpan timeOffset, double totalRangeMinutes)
+        {
+            if (totalRangeMinutes <= 2)
+            {
+                return $"-{timeOffset.TotalSeconds:F1}s";
+            }
+            if (totalRangeMinutes <= 5)
+            {
+                return $"-{timeOffset.TotalMinutes:F1}min";
+            }
+            return $"-{timeOffset.TotalMinutes:F0}min";
+        }
+
+        private void DrawTemperatureLine(Graphics graphics, Rectangle chartRect, IReadOnlyList<TemperatureHistorySample> visibleSamples, TimeSpan now, TimeSpan timeRange, float dpi)
         {
             var (minTemp, maxTemp) = TemperatureHistoryChartCalculator.CalculateTemperatureRange(visibleSamples);
-            var timeRange = TimeSpan.FromMinutes(TemperatureHistoryChartCalculator.VisibleRangeMinutes);
             var cutoff = now - timeRange;
 
             float scaledTemperatureLinePenWidth = TemperatureHistoryChartCalculator.ScaleForDpi(TemperatureLinePenWidth, dpi);
