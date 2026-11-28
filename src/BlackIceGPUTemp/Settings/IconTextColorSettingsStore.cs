@@ -46,8 +46,8 @@ namespace BlackIceGPUTemp.Settings
                         return Color.White;
                     }
 
-                    Color parsed = ParseColor(data.IconTextColor);
-                    if (parsed == Color.White && data.IconTextColor != "#FFFFFF")
+                    Color parsed;
+                    if (!TryParseColor(data.IconTextColor, out parsed))
                     {
                         Logger.LogWarn($"Invalid IconTextColor value: {data.IconTextColor}");
                     }
@@ -96,16 +96,18 @@ namespace BlackIceGPUTemp.Settings
             }
         }
 
-        private static Color ParseColor(string hex)
+        private static bool TryParseColor(string hex, out Color color)
         {
+            color = Color.White;
+
             if (string.IsNullOrEmpty(hex))
             {
-                return Color.White;
+                return false;
             }
 
             if (hex.Length != 7 || hex[0] != '#')
             {
-                return Color.White;
+                return false;
             }
 
             for (int i = 1; i < 7; i++)
@@ -113,7 +115,7 @@ namespace BlackIceGPUTemp.Settings
                 char c = hex[i];
                 if (!((c >= '0' && c <= '9') || (c >= 'A' && c <= 'F') || (c >= 'a' && c <= 'f')))
                 {
-                    return Color.White;
+                    return false;
                 }
             }
 
@@ -122,11 +124,12 @@ namespace BlackIceGPUTemp.Settings
                 int r = int.Parse(hex.Substring(1, 2), System.Globalization.NumberStyles.HexNumber);
                 int g = int.Parse(hex.Substring(3, 2), System.Globalization.NumberStyles.HexNumber);
                 int b = int.Parse(hex.Substring(5, 2), System.Globalization.NumberStyles.HexNumber);
-                return Color.FromArgb(r, g, b);
+                color = Color.FromArgb(r, g, b);
+                return true;
             }
             catch
             {
-                return Color.White;
+                return false;
             }
         }
 
