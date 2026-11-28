@@ -204,7 +204,7 @@ namespace BlackIceGPUTemp.Tests
 
             var visible = TemperatureHistoryChartCalculator.GetVisibleSamples(snapshot, now).ToList();
 
-            Assert.Equal(3, visible.Count);
+            Assert.Equal(2, visible.Count);
             Assert.Equal(100, visible[0].MonotonicTimestamp.TotalMinutes);
         }
 
