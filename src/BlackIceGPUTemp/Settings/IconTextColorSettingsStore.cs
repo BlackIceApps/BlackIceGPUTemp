@@ -27,11 +27,6 @@ namespace BlackIceGPUTemp.Settings
 
         public Color LoadIconTextColor()
         {
-            if (!File.Exists(_settingsFilePath))
-            {
-                return Color.White;
-            }
-
             try
             {
                 using (var stream = File.OpenRead(_settingsFilePath))
@@ -39,18 +34,39 @@ namespace BlackIceGPUTemp.Settings
                     var serializer = new DataContractJsonSerializer(typeof(SettingsData));
                     var data = (SettingsData?)serializer.ReadObject(stream);
 
-                    if (data != null && !string.IsNullOrEmpty(data.IconTextColor))
+                    if (data == null)
                     {
-                        return ParseColor(data.IconTextColor);
+                        Logger.LogWarn("Settings file contains invalid JSON (null data)");
+                        return Color.White;
                     }
+
+                    if (string.IsNullOrEmpty(data.IconTextColor))
+                    {
+                        Logger.LogWarn("Settings file missing IconTextColor field or value is empty");
+                        return Color.White;
+                    }
+
+                    Color parsed = ParseColor(data.IconTextColor);
+                    if (parsed == Color.White && data.IconTextColor != "#FFFFFF")
+                    {
+                        Logger.LogWarn($"Invalid IconTextColor value: {data.IconTextColor}");
+                    }
+                    return parsed;
                 }
+            }
+            catch (FileNotFoundException)
+            {
+                return Color.White;
+            }
+            catch (DirectoryNotFoundException)
+            {
+                return Color.White;
             }
             catch (Exception ex)
             {
                 Logger.LogWarn($"Failed to load icon text color settings: {ex.Message}");
+                return Color.White;
             }
-
-            return Color.White;
         }
 
         public void SaveIconTextColor(Color color)
@@ -82,20 +98,36 @@ namespace BlackIceGPUTemp.Settings
 
         private static Color ParseColor(string hex)
         {
+            if (string.IsNullOrEmpty(hex))
+            {
+                return Color.White;
+            }
+
+            if (hex.Length != 7 || hex[0] != '#')
+            {
+                return Color.White;
+            }
+
+            for (int i = 1; i < 7; i++)
+            {
+                char c = hex[i];
+                if (!((c >= '0' && c <= '9') || (c >= 'A' && c <= 'F') || (c >= 'a' && c <= 'f')))
+                {
+                    return Color.White;
+                }
+            }
+
             try
             {
-                if (hex.StartsWith("#") && hex.Length == 7)
-                {
-                    int r = int.Parse(hex.Substring(1, 2), System.Globalization.NumberStyles.HexNumber);
-                    int g = int.Parse(hex.Substring(3, 2), System.Globalization.NumberStyles.HexNumber);
-                    int b = int.Parse(hex.Substring(5, 2), System.Globalization.NumberStyles.HexNumber);
-                    return Color.FromArgb(r, g, b);
-                }
+                int r = int.Parse(hex.Substring(1, 2), System.Globalization.NumberStyles.HexNumber);
+                int g = int.Parse(hex.Substring(3, 2), System.Globalization.NumberStyles.HexNumber);
+                int b = int.Parse(hex.Substring(5, 2), System.Globalization.NumberStyles.HexNumber);
+                return Color.FromArgb(r, g, b);
             }
             catch
             {
+                return Color.White;
             }
-            return Color.White;
         }
 
         private static string ColorToHex(Color color)
