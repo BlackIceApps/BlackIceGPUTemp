@@ -2,7 +2,9 @@ using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Drawing.Drawing2D;
+using System.IO;
 using System.Linq;
+using System.Reflection;
 using System.Windows.Forms;
 using BlackIceGPUTemp.Monitoring.History;
 using BlackIceGPUTemp.Settings;
@@ -59,8 +61,24 @@ namespace BlackIceGPUTemp.Tray
             MinimizeBox = true;
             DoubleBuffered = true;
 
+            LoadFormIcon();
+
             _palette = ThemePalette.GetDefault(_theme);
             ApplyFormBackground();
+        }
+
+        private void LoadFormIcon()
+        {
+            const string resourceName = "BlackIceGPUTemp.BlackIceGPUTempIcon.ico";
+            var assembly = Assembly.GetExecutingAssembly();
+            using (var stream = assembly.GetManifestResourceStream(resourceName))
+            {
+                if (stream == null)
+                {
+                    throw new InvalidOperationException($"Embedded resource '{resourceName}' not found in assembly '{assembly.FullName}'.");
+                }
+                Icon = new Icon(stream);
+            }
         }
 
         public TemperatureHistoryTheme Theme
