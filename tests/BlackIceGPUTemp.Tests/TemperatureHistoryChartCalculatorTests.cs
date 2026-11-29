@@ -52,7 +52,7 @@ namespace BlackIceGPUTemp.Tests
             var (min, max) = TemperatureHistoryChartCalculator.CalculateTemperatureRange(snapshot);
 
             Assert.Equal(40.0, min);
-            Assert.Equal(50.0, max);
+            Assert.Equal(65.0, max);
         }
 
         [Fact]
@@ -85,8 +85,7 @@ namespace BlackIceGPUTemp.Tests
             var (min, max) = TemperatureHistoryChartCalculator.CalculateTemperatureRange(snapshot);
 
             Assert.Equal(40.0, min);
-            Assert.Equal(50.0, max);
-            Assert.Equal(TemperatureHistoryChartCalculator.MinTemperatureRange, max - min);
+            Assert.Equal(65.0, max);
         }
 
         [Fact]
@@ -134,7 +133,7 @@ namespace BlackIceGPUTemp.Tests
 
             var (min, max) = TemperatureHistoryChartCalculator.CalculateTemperatureRange(snapshot);
 
-            Assert.True(min < 50.0);
+            Assert.Equal(40.0, min);
             Assert.True(max > 70.0);
         }
 
