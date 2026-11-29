@@ -60,13 +60,16 @@ If another instance is already running in the same user session, a new launch **
 
 ### Settings
 
-The selected tray temperature text color is stored in:
+Application settings are stored in:
 
 `%LocalAppData%\BlackIceGPUTemp\settings.json`
 
-If the setting is missing or invalid, the application uses white. Settings read or write errors do not prevent normal application operation.
+The file stores:
 
-The temperature history chart theme (Light or Dark) is also stored in this file and restored between application launches.
+- **Tray temperature text color** — the selected color is restored between application launches. If the setting is missing or invalid, the application uses white.
+- **Temperature history chart theme** — the selected Light or Dark theme is restored between application launches. If the setting is missing or invalid, the application uses Light.
+
+Settings read or write errors do not prevent normal application operation.
 
 ### Logs
 
