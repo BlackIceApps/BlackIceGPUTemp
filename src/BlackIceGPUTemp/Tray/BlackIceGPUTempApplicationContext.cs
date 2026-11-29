@@ -68,6 +68,7 @@ namespace BlackIceGPUTemp.Tray
             _currentIcon = _notifyIcon.Icon;
 
             _notifyIcon.MouseClick += OnNotifyIconMouseClick;
+            _notifyIcon.MouseDoubleClick += OnNotifyIconMouseDoubleClick;
 
             _timer = new Timer { Interval = TimerIntervalMs };
             _timer.Tick += OnTimerTick;
@@ -122,6 +123,22 @@ namespace BlackIceGPUTemp.Tray
             {
                 ToggleTemperatureHistoryForm();
             }
+        }
+
+        private void OnNotifyIconMouseDoubleClick(object? sender, MouseEventArgs e)
+        {
+            if (e.Button != MouseButtons.Left)
+            {
+                return;
+            }
+
+            if (!_temperatureHistoryForm.Visible)
+            {
+                _temperatureHistoryForm.Show();
+            }
+
+            _temperatureHistoryForm.Activate();
+            _temperatureHistoryForm.BringToFront();
         }
 
         private void ToggleTemperatureHistoryForm()
