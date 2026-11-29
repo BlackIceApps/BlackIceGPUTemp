@@ -7,11 +7,11 @@ using BlackIceGPUTemp.Logging;
 
 namespace BlackIceGPUTemp.Settings
 {
-    internal sealed class IconTextColorSettingsStore
+    internal sealed class AppSettingsStore
     {
         private readonly string _settingsFilePath;
 
-        public IconTextColorSettingsStore(string? settingsFilePath = null)
+        public AppSettingsStore(string? settingsFilePath = null)
         {
             if (settingsFilePath != null && settingsFilePath.Length > 0)
             {

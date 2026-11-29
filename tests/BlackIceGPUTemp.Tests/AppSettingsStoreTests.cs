@@ -6,11 +6,11 @@ using Xunit;
 
 namespace BlackIceGPUTemp.Tests
 {
-    public class IconTextColorSettingsStoreTests : IDisposable
+    public class AppSettingsStoreTests : IDisposable
     {
         private readonly string _tempDirectory;
 
-        public IconTextColorSettingsStoreTests()
+        public AppSettingsStoreTests()
         {
             _tempDirectory = Path.Combine(Path.GetTempPath(), "BlackIceGPUTemp.Tests", Guid.NewGuid().ToString());
             Directory.CreateDirectory(_tempDirectory);
@@ -32,7 +32,7 @@ namespace BlackIceGPUTemp.Tests
 
         private string GetSettingsFilePath() => Path.Combine(_tempDirectory, "settings.json");
 
-        private IconTextColorSettingsStore CreateStore() => new IconTextColorSettingsStore(GetSettingsFilePath());
+        private AppSettingsStore CreateStore() => new AppSettingsStore(GetSettingsFilePath());
 
         [Fact]
         public void LoadIconTextColor_FileDoesNotExist_ReturnsWhite()
@@ -160,7 +160,7 @@ namespace BlackIceGPUTemp.Tests
 
             using (new FileStream(filePath, FileMode.Open, FileAccess.Write, FileShare.None))
             {
-                var store = new IconTextColorSettingsStore(filePath);
+                var store = new AppSettingsStore(filePath);
                 var ex = Record.Exception(() => store.SaveIconTextColor(Color.Red));
                 Assert.Null(ex);
             }

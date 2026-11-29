@@ -30,7 +30,7 @@ namespace BlackIceGPUTemp.Tray
         private readonly MonitoringDisplayUpdater _displayUpdater;
         private readonly TrayMenu _trayMenu;
         private readonly GpuInitializationCoordinator _initializationCoordinator;
-        private readonly IconTextColorSettingsStore _iconTextColorStore;
+        private readonly AppSettingsStore _iconTextColorStore;
         private readonly TemperatureHistoryForm _temperatureHistoryForm;
         private readonly TemperatureHistoryBuffer _historyBuffer;
         private bool _initializationFailed = false;
@@ -56,7 +56,7 @@ namespace BlackIceGPUTemp.Tray
         public BlackIceGPUTempApplicationContext(IGpuMonitoringSessionFactory monitoringSessionFactory)
         {
             _initializationCoordinator = new GpuInitializationCoordinator(monitoringSessionFactory ?? throw new ArgumentNullException(nameof(monitoringSessionFactory)));
-            _iconTextColorStore = new IconTextColorSettingsStore();
+            _iconTextColorStore = new AppSettingsStore();
             _iconTextColor = _iconTextColorStore.LoadIconTextColor();
 
             _notifyIcon = new NotifyIcon
