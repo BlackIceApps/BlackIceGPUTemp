@@ -157,20 +157,17 @@ namespace BlackIceGPUTemp.Tests
             Marshal.WriteIntPtr(gpuListInstance, gpuListVtable);
 
             IntPtr gpuListResult = new IntPtr(0xABCD);
-            bool called = false;
-            IntPtr capturedThis = IntPtr.Zero;
-            IntPtr capturedOut = IntPtr.Zero;
-
-            var testDelegate = CreateDelegate(_getGPUsDelegateType, nameof(GetGpuList_Callback), gpuListResult, () => called = true, p => capturedThis = p, p => capturedOut = p);
+            var state = new GetGpuListState { ResultValue = gpuListResult };
+            var testDelegate = CreateGetGPUsDelegate(state);
             _keptDelegates.Add(testDelegate);
             IntPtr delegatePtr = Marshal.GetFunctionPointerForDelegate(testDelegate);
             Marshal.WriteIntPtr(gpuListVtable, 1 * IntPtr.Size, delegatePtr);
 
             int result = native.GetGpuList(gpuListInstance, out IntPtr outGpuList);
 
-            Assert.True(called);
-            Assert.Equal(gpuListInstance, capturedThis);
-            Assert.Equal(gpuListResult, capturedOut);
+            Assert.True(state.Called);
+            Assert.Equal(gpuListInstance, state.CapturedThis);
+            Assert.Equal(gpuListResult, state.CapturedOut);
             Assert.Equal(gpuListResult, outGpuList);
             Assert.Equal(0, result);
         }
@@ -186,19 +183,17 @@ namespace BlackIceGPUTemp.Tests
             _allocatedHandles.Add(vtable);
             Marshal.WriteIntPtr(gpuListInstance, vtable);
 
-            bool called = false;
-            IntPtr capturedThis = IntPtr.Zero;
             uint expectedCount = 3u;
-
-            var testDelegate = CreateDelegate(_sizeDelegateType, nameof(GetGpuListSize_Callback), expectedCount, () => called = true, p => capturedThis = p);
+            var state = new GetGpuListSizeState { ResultValue = expectedCount };
+            var testDelegate = CreateSizeDelegate(state);
             _keptDelegates.Add(testDelegate);
             IntPtr delegatePtr = Marshal.GetFunctionPointerForDelegate(testDelegate);
             Marshal.WriteIntPtr(vtable, 3 * IntPtr.Size, delegatePtr);
 
             int result = native.GetGpuListSize(gpuListInstance, out int count);
 
-            Assert.True(called);
-            Assert.Equal(gpuListInstance, capturedThis);
+            Assert.True(state.Called);
+            Assert.Equal(gpuListInstance, state.CapturedThis);
             Assert.Equal((int)expectedCount, count);
             Assert.Equal(0, result);
         }
@@ -215,22 +210,18 @@ namespace BlackIceGPUTemp.Tests
             Marshal.WriteIntPtr(gpuListInstance, vtable);
 
             IntPtr gpuResult = new IntPtr(0x1234);
-            bool called = false;
-            IntPtr capturedThis = IntPtr.Zero;
-            int capturedIndex = -1;
-            IntPtr capturedOut = IntPtr.Zero;
-
-            var testDelegate = CreateDelegate(_atGpuListDelegateType, nameof(GetGpuAt_Callback), gpuResult, () => called = true, p => capturedThis = p, i => capturedIndex = i, p => capturedOut = p);
+            var state = new GetGpuAtState { ResultValue = gpuResult };
+            var testDelegate = CreateAtGpuListDelegate(state);
             _keptDelegates.Add(testDelegate);
             IntPtr delegatePtr = Marshal.GetFunctionPointerForDelegate(testDelegate);
             Marshal.WriteIntPtr(vtable, 11 * IntPtr.Size, delegatePtr);
 
             int result = native.GetGpuAt(gpuListInstance, 2, out IntPtr outGpu);
 
-            Assert.True(called);
-            Assert.Equal(gpuListInstance, capturedThis);
-            Assert.Equal(2, capturedIndex);
-            Assert.Equal(gpuResult, capturedOut);
+            Assert.True(state.Called);
+            Assert.Equal(gpuListInstance, state.CapturedThis);
+            Assert.Equal(2, state.CapturedIndex);
+            Assert.Equal(gpuResult, state.CapturedOut);
             Assert.Equal(gpuResult, outGpu);
             Assert.Equal(0, result);
         }
@@ -250,20 +241,17 @@ namespace BlackIceGPUTemp.Tests
             IntPtr ansiPtr = Marshal.StringToHGlobalAnsi(expectedName);
             _allocatedHandles.Add(ansiPtr);
 
-            bool called = false;
-            IntPtr capturedThis = IntPtr.Zero;
-            IntPtr capturedOut = IntPtr.Zero;
-
-            var testDelegate = CreateDelegate(_gpuNameDelegateType, nameof(GetGpuName_Callback), ansiPtr, () => called = true, p => capturedThis = p, p => capturedOut = p);
+            var state = new GetGpuNameState { ResultValue = ansiPtr };
+            var testDelegate = CreateGpuNameDelegate(state);
             _keptDelegates.Add(testDelegate);
             IntPtr delegatePtr = Marshal.GetFunctionPointerForDelegate(testDelegate);
             Marshal.WriteIntPtr(vtable, 7 * IntPtr.Size, delegatePtr);
 
             int result = native.GetGpuName(gpuInstance, out string? name);
 
-            Assert.True(called);
-            Assert.Equal(gpuInstance, capturedThis);
-            Assert.Equal(ansiPtr, capturedOut);
+            Assert.True(state.Called);
+            Assert.Equal(gpuInstance, state.CapturedThis);
+            Assert.Equal(ansiPtr, state.CapturedOut);
             Assert.Equal(expectedName, name);
             Assert.Equal(0, result);
         }
@@ -280,20 +268,17 @@ namespace BlackIceGPUTemp.Tests
             Marshal.WriteIntPtr(gpuInstance, vtable);
 
             int expectedId = 42;
-            bool called = false;
-            IntPtr capturedThis = IntPtr.Zero;
-            int capturedOut = -1;
-
-            var testDelegate = CreateDelegate(_gpuUniqueIdDelegateType, nameof(GetGpuUniqueId_Callback), expectedId, () => called = true, p => capturedThis = p, i => capturedOut = i);
+            var state = new GetGpuUniqueIdState { ResultValue = expectedId };
+            var testDelegate = CreateGpuUniqueIdDelegate(state);
             _keptDelegates.Add(testDelegate);
             IntPtr delegatePtr = Marshal.GetFunctionPointerForDelegate(testDelegate);
             Marshal.WriteIntPtr(vtable, 18 * IntPtr.Size, delegatePtr);
 
             int result = native.GetGpuUniqueId(gpuInstance, out int uniqueId);
 
-            Assert.True(called);
-            Assert.Equal(gpuInstance, capturedThis);
-            Assert.Equal(expectedId, capturedOut);
+            Assert.True(state.Called);
+            Assert.Equal(gpuInstance, state.CapturedThis);
+            Assert.Equal(expectedId, state.CapturedOut);
             Assert.Equal(expectedId, uniqueId);
             Assert.Equal(0, result);
         }
@@ -310,20 +295,17 @@ namespace BlackIceGPUTemp.Tests
             Marshal.WriteIntPtr(gpuInstance, vtable);
 
             int expectedType = 2;
-            bool called = false;
-            IntPtr capturedThis = IntPtr.Zero;
-            int capturedOut = -1;
-
-            var testDelegate = CreateDelegate(_gpuTypeDelegateType, nameof(GetGpuType_Callback), expectedType, () => called = true, p => capturedThis = p, i => capturedOut = i);
+            var state = new GetGpuTypeState { ResultValue = expectedType };
+            var testDelegate = CreateGpuTypeDelegate(state);
             _keptDelegates.Add(testDelegate);
             IntPtr delegatePtr = Marshal.GetFunctionPointerForDelegate(testDelegate);
             Marshal.WriteIntPtr(vtable, 5 * IntPtr.Size, delegatePtr);
 
             int result = native.GetGpuType(gpuInstance, out int gpuType);
 
-            Assert.True(called);
-            Assert.Equal(gpuInstance, capturedThis);
-            Assert.Equal(expectedType, capturedOut);
+            Assert.True(state.Called);
+            Assert.Equal(gpuInstance, state.CapturedThis);
+            Assert.Equal(expectedType, state.CapturedOut);
             Assert.Equal(expectedType, gpuType);
             Assert.Equal(0, result);
         }
@@ -340,20 +322,17 @@ namespace BlackIceGPUTemp.Tests
             Marshal.WriteIntPtr(systemInstance, vtable);
 
             IntPtr servicesResult = new IntPtr(0x5678);
-            bool called = false;
-            IntPtr capturedThis = IntPtr.Zero;
-            IntPtr capturedOut = IntPtr.Zero;
-
-            var testDelegate = CreateDelegate(_getPerfServicesDelegateType, nameof(GetPerfServices_Callback), servicesResult, () => called = true, p => capturedThis = p, p => capturedOut = p);
+            var state = new GetPerfServicesState { ResultValue = servicesResult };
+            var testDelegate = CreateGetPerfServicesDelegate(state);
             _keptDelegates.Add(testDelegate);
             IntPtr delegatePtr = Marshal.GetFunctionPointerForDelegate(testDelegate);
             Marshal.WriteIntPtr(vtable, 9 * IntPtr.Size, delegatePtr);
 
             int result = native.GetPerformanceMonitoringServices(systemInstance, out IntPtr services);
 
-            Assert.True(called);
-            Assert.Equal(systemInstance, capturedThis);
-            Assert.Equal(servicesResult, capturedOut);
+            Assert.True(state.Called);
+            Assert.Equal(systemInstance, state.CapturedThis);
+            Assert.Equal(servicesResult, state.CapturedOut);
             Assert.Equal(servicesResult, services);
             Assert.Equal(0, result);
         }
@@ -372,22 +351,18 @@ namespace BlackIceGPUTemp.Tests
             Marshal.WriteIntPtr(servicesInstance, vtable);
 
             IntPtr metricsResult = new IntPtr(0x9ABC);
-            bool called = false;
-            IntPtr capturedThis = IntPtr.Zero;
-            IntPtr capturedGpu = IntPtr.Zero;
-            IntPtr capturedOut = IntPtr.Zero;
-
-            var testDelegate = CreateDelegate(_getCurrentMetricsDelegateType, nameof(GetCurrentMetrics_Callback), metricsResult, () => called = true, p => capturedThis = p, p => capturedGpu = p, p => capturedOut = p);
+            var state = new GetCurrentMetricsState { ResultValue = metricsResult };
+            var testDelegate = CreateGetCurrentMetricsDelegate(state);
             _keptDelegates.Add(testDelegate);
             IntPtr delegatePtr = Marshal.GetFunctionPointerForDelegate(testDelegate);
             Marshal.WriteIntPtr(vtable, 18 * IntPtr.Size, delegatePtr);
 
             int result = native.GetCurrentGpuMetrics(servicesInstance, gpuInstance, out IntPtr metrics);
 
-            Assert.True(called);
-            Assert.Equal(servicesInstance, capturedThis);
-            Assert.Equal(gpuInstance, capturedGpu);
-            Assert.Equal(metricsResult, capturedOut);
+            Assert.True(state.Called);
+            Assert.Equal(servicesInstance, state.CapturedThis);
+            Assert.Equal(gpuInstance, state.CapturedGpu);
+            Assert.Equal(metricsResult, state.CapturedOut);
             Assert.Equal(metricsResult, metrics);
             Assert.Equal(0, result);
         }
@@ -406,22 +381,18 @@ namespace BlackIceGPUTemp.Tests
             Marshal.WriteIntPtr(servicesInstance, vtable);
 
             IntPtr metricsSupportResult = new IntPtr(0xDEF0);
-            bool called = false;
-            IntPtr capturedThis = IntPtr.Zero;
-            IntPtr capturedGpu = IntPtr.Zero;
-            IntPtr capturedOut = IntPtr.Zero;
-
-            var testDelegate = CreateDelegate(_getSupportedMetricsDelegateType, nameof(GetSupportedMetrics_Callback), metricsSupportResult, () => called = true, p => capturedThis = p, p => capturedGpu = p, p => capturedOut = p);
+            var state = new GetSupportedMetricsState { ResultValue = metricsSupportResult };
+            var testDelegate = CreateGetSupportedMetricsDelegate(state);
             _keptDelegates.Add(testDelegate);
             IntPtr delegatePtr = Marshal.GetFunctionPointerForDelegate(testDelegate);
             Marshal.WriteIntPtr(vtable, 21 * IntPtr.Size, delegatePtr);
 
             int result = native.GetSupportedGpuMetrics(servicesInstance, gpuInstance, out IntPtr metricsSupport);
 
-            Assert.True(called);
-            Assert.Equal(servicesInstance, capturedThis);
-            Assert.Equal(gpuInstance, capturedGpu);
-            Assert.Equal(metricsSupportResult, capturedOut);
+            Assert.True(state.Called);
+            Assert.Equal(servicesInstance, state.CapturedThis);
+            Assert.Equal(gpuInstance, state.CapturedGpu);
+            Assert.Equal(metricsSupportResult, state.CapturedOut);
             Assert.Equal(metricsSupportResult, metricsSupport);
             Assert.Equal(0, result);
         }
@@ -437,20 +408,17 @@ namespace BlackIceGPUTemp.Tests
             _allocatedHandles.Add(vtable);
             Marshal.WriteIntPtr(metricsSupportInstance, vtable);
 
-            bool called = false;
-            IntPtr capturedThis = IntPtr.Zero;
-            byte capturedOut = 0;
-
-            var testDelegate = CreateDelegate(_isSupportedTempDelegateType, nameof(IsSupportedTemp_Callback), (byte)1, () => called = true, p => capturedThis = p, b => capturedOut = b);
+            var state = new IsSupportedTempState { ResultValue = (byte)1 };
+            var testDelegate = CreateIsSupportedTempDelegate(state);
             _keptDelegates.Add(testDelegate);
             IntPtr delegatePtr = Marshal.GetFunctionPointerForDelegate(testDelegate);
             Marshal.WriteIntPtr(vtable, 6 * IntPtr.Size, delegatePtr);
 
             int result = native.IsSupportedGpuTemperature(metricsSupportInstance, out bool supported);
 
-            Assert.True(called);
-            Assert.Equal(metricsSupportInstance, capturedThis);
-            Assert.Equal((byte)1, capturedOut);
+            Assert.True(state.Called);
+            Assert.Equal(metricsSupportInstance, state.CapturedThis);
+            Assert.Equal((byte)1, state.CapturedOut);
             Assert.True(supported);
             Assert.Equal(0, result);
         }
@@ -467,20 +435,17 @@ namespace BlackIceGPUTemp.Tests
             Marshal.WriteIntPtr(metricsInstance, vtable);
 
             double expectedTemp = 67.5;
-            bool called = false;
-            IntPtr capturedThis = IntPtr.Zero;
-            double capturedOut = 0;
-
-            var testDelegate = CreateDelegate(_gpuTempDelegateType, nameof(GetGpuTemp_Callback), expectedTemp, () => called = true, p => capturedThis = p, d => capturedOut = d);
+            var state = new GetGpuTempState { ResultValue = expectedTemp };
+            var testDelegate = CreateGpuTempDelegate(state);
             _keptDelegates.Add(testDelegate);
             IntPtr delegatePtr = Marshal.GetFunctionPointerForDelegate(testDelegate);
             Marshal.WriteIntPtr(vtable, 7 * IntPtr.Size, delegatePtr);
 
             int result = native.GetGpuTemperature(metricsInstance, out double celsius);
 
-            Assert.True(called);
-            Assert.Equal(metricsInstance, capturedThis);
-            Assert.Equal(expectedTemp, capturedOut);
+            Assert.True(state.Called);
+            Assert.Equal(metricsInstance, state.CapturedThis);
+            Assert.Equal(expectedTemp, state.CapturedOut);
             Assert.Equal(expectedTemp, celsius);
             Assert.Equal(0, result);
         }
@@ -497,18 +462,16 @@ namespace BlackIceGPUTemp.Tests
             Marshal.WriteIntPtr(interfaceInstance, vtable);
 
             int expectedRefCount = 3;
-            bool called = false;
-            IntPtr capturedThis = IntPtr.Zero;
-
-            var testDelegate = CreateDelegate(_releaseDelegateType, nameof(Release_Callback), expectedRefCount, () => called = true, p => capturedThis = p);
+            var state = new ReleaseState { ResultValue = expectedRefCount };
+            var testDelegate = CreateReleaseDelegate(state);
             _keptDelegates.Add(testDelegate);
             IntPtr delegatePtr = Marshal.GetFunctionPointerForDelegate(testDelegate);
             Marshal.WriteIntPtr(vtable, 1 * IntPtr.Size, delegatePtr);
 
             int result = native.Release(interfaceInstance);
 
-            Assert.True(called);
-            Assert.Equal(interfaceInstance, capturedThis);
+            Assert.True(state.Called);
+            Assert.Equal(interfaceInstance, state.CapturedThis);
             Assert.Equal(expectedRefCount, result);
         }
 
@@ -524,21 +487,18 @@ namespace BlackIceGPUTemp.Tests
             _allocatedHandles.Add(gpuListInstance);
             Marshal.WriteIntPtr(gpuListInstance, gpuListVtable);
 
-            bool called = false;
-            IntPtr capturedThis = IntPtr.Zero;
-            IntPtr capturedOut = IntPtr.Zero;
             int expectedError = 0x1234;
-
-            var testDelegate = CreateDelegate(_getGPUsDelegateType, nameof(GetGpuList_ErrorCallback), IntPtr.Zero, expectedError, () => called = true, p => capturedThis = p, p => capturedOut = p);
+            var state = new GetGpuListState { ResultValue = IntPtr.Zero, ErrorCode = expectedError };
+            var testDelegate = CreateGetGPUsDelegate(state);
             _keptDelegates.Add(testDelegate);
             IntPtr delegatePtr = Marshal.GetFunctionPointerForDelegate(testDelegate);
             Marshal.WriteIntPtr(gpuListVtable, 1 * IntPtr.Size, delegatePtr);
 
             int result = native.GetGpuList(gpuListInstance, out IntPtr outGpuList);
 
-            Assert.True(called);
-            Assert.Equal(gpuListInstance, capturedThis);
-            Assert.Equal(IntPtr.Zero, capturedOut);
+            Assert.True(state.Called);
+            Assert.Equal(gpuListInstance, state.CapturedThis);
+            Assert.Equal(IntPtr.Zero, state.CapturedOut);
             Assert.Equal(IntPtr.Zero, outGpuList);
             Assert.Equal(expectedError, result);
         }
@@ -744,126 +704,269 @@ namespace BlackIceGPUTemp.Tests
             return Enum.ToObject(type!, index);
         }
 
-        private Delegate CreateDelegate(Type delegateType, string methodName, params object[] capturedValues)
+        private Delegate CreateGetGPUsDelegate(GetGpuListState state)
         {
-            var method = GetType().GetMethod(methodName, BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static)!;
-            return Delegate.CreateDelegate(delegateType, this, method, true);
+            return Delegate.CreateDelegate(_getGPUsDelegateType, state, nameof(GetGpuListState.Invoke));
         }
 
-        private int GetGpuList_Callback(IntPtr pThis, out IntPtr ppGPUList, IntPtr resultValue, Action onCalled, Action<IntPtr> captureThis, Action<IntPtr> captureOut)
+        private Delegate CreateSizeDelegate(GetGpuListSizeState state)
         {
-            onCalled();
-            captureThis(pThis);
-            ppGPUList = resultValue;
-            captureOut(ppGPUList);
-            return 0;
+            return Delegate.CreateDelegate(_sizeDelegateType, state, nameof(GetGpuListSizeState.Invoke));
         }
 
-        private int GetGpuList_ErrorCallback(IntPtr pThis, out IntPtr ppGPUList, IntPtr resultValue, int errorCode, Action onCalled, Action<IntPtr> captureThis, Action<IntPtr> captureOut)
+        private Delegate CreateAtGpuListDelegate(GetGpuAtState state)
         {
-            onCalled();
-            captureThis(pThis);
-            ppGPUList = resultValue;
-            captureOut(ppGPUList);
-            return errorCode;
+            return Delegate.CreateDelegate(_atGpuListDelegateType, state, nameof(GetGpuAtState.Invoke));
         }
 
-        private uint GetGpuListSize_Callback(IntPtr pThis, uint resultValue, Action onCalled, Action<IntPtr> captureThis)
+        private Delegate CreateGpuNameDelegate(GetGpuNameState state)
         {
-            onCalled();
-            captureThis(pThis);
-            return resultValue;
+            return Delegate.CreateDelegate(_gpuNameDelegateType, state, nameof(GetGpuNameState.Invoke));
         }
 
-        private int GetGpuAt_Callback(IntPtr pThis, int location, out IntPtr ppGPU, IntPtr resultValue, Action onCalled, Action<IntPtr> captureThis, Action<int> captureIndex, Action<IntPtr> captureOut)
+        private Delegate CreateGpuUniqueIdDelegate(GetGpuUniqueIdState state)
         {
-            onCalled();
-            captureThis(pThis);
-            captureIndex(location);
-            ppGPU = resultValue;
-            captureOut(ppGPU);
-            return 0;
+            return Delegate.CreateDelegate(_gpuUniqueIdDelegateType, state, nameof(GetGpuUniqueIdState.Invoke));
         }
 
-        private int GetGpuName_Callback(IntPtr pThis, out IntPtr ppName, IntPtr resultValue, Action onCalled, Action<IntPtr> captureThis, Action<IntPtr> captureOut)
+        private Delegate CreateGpuTypeDelegate(GetGpuTypeState state)
         {
-            onCalled();
-            captureThis(pThis);
-            ppName = resultValue;
-            captureOut(ppName);
-            return 0;
+            return Delegate.CreateDelegate(_gpuTypeDelegateType, state, nameof(GetGpuTypeState.Invoke));
         }
 
-        private int GetGpuUniqueId_Callback(IntPtr pThis, out int pUniqueId, int resultValue, Action onCalled, Action<IntPtr> captureThis, Action<int> captureOut)
+        private Delegate CreateGetPerfServicesDelegate(GetPerfServicesState state)
         {
-            onCalled();
-            captureThis(pThis);
-            pUniqueId = resultValue;
-            captureOut(pUniqueId);
-            return 0;
+            return Delegate.CreateDelegate(_getPerfServicesDelegateType, state, nameof(GetPerfServicesState.Invoke));
         }
 
-        private int GetGpuType_Callback(IntPtr pThis, out int pGpuType, int resultValue, Action onCalled, Action<IntPtr> captureThis, Action<int> captureOut)
+        private Delegate CreateGetCurrentMetricsDelegate(GetCurrentMetricsState state)
         {
-            onCalled();
-            captureThis(pThis);
-            pGpuType = resultValue;
-            captureOut(pGpuType);
-            return 0;
+            return Delegate.CreateDelegate(_getCurrentMetricsDelegateType, state, nameof(GetCurrentMetricsState.Invoke));
         }
 
-        private int GetPerfServices_Callback(IntPtr pThis, out IntPtr ppPerfMonitoringServices, IntPtr resultValue, Action onCalled, Action<IntPtr> captureThis, Action<IntPtr> captureOut)
+        private Delegate CreateGetSupportedMetricsDelegate(GetSupportedMetricsState state)
         {
-            onCalled();
-            captureThis(pThis);
-            ppPerfMonitoringServices = resultValue;
-            captureOut(ppPerfMonitoringServices);
-            return 0;
+            return Delegate.CreateDelegate(_getSupportedMetricsDelegateType, state, nameof(GetSupportedMetricsState.Invoke));
         }
 
-        private int GetCurrentMetrics_Callback(IntPtr pThis, IntPtr pGPU, out IntPtr ppGPUMetrics, IntPtr resultValue, Action onCalled, Action<IntPtr> captureThis, Action<IntPtr> captureGpu, Action<IntPtr> captureOut)
+        private Delegate CreateIsSupportedTempDelegate(IsSupportedTempState state)
         {
-            onCalled();
-            captureThis(pThis);
-            captureGpu(pGPU);
-            ppGPUMetrics = resultValue;
-            captureOut(ppGPUMetrics);
-            return 0;
+            return Delegate.CreateDelegate(_isSupportedTempDelegateType, state, nameof(IsSupportedTempState.Invoke));
         }
 
-        private int GetSupportedMetrics_Callback(IntPtr pThis, IntPtr pGPU, out IntPtr ppGPUMetricsSupport, IntPtr resultValue, Action onCalled, Action<IntPtr> captureThis, Action<IntPtr> captureGpu, Action<IntPtr> captureOut)
+        private Delegate CreateGpuTempDelegate(GetGpuTempState state)
         {
-            onCalled();
-            captureThis(pThis);
-            captureGpu(pGPU);
-            ppGPUMetricsSupport = resultValue;
-            captureOut(ppGPUMetricsSupport);
-            return 0;
+            return Delegate.CreateDelegate(_gpuTempDelegateType, state, nameof(GetGpuTempState.Invoke));
         }
 
-        private int IsSupportedTemp_Callback(IntPtr pThis, out byte pIsSupported, byte resultValue, Action onCalled, Action<IntPtr> captureThis, Action<byte> captureOut)
+        private Delegate CreateReleaseDelegate(ReleaseState state)
         {
-            onCalled();
-            captureThis(pThis);
-            pIsSupported = resultValue;
-            captureOut(pIsSupported);
-            return 0;
+            return Delegate.CreateDelegate(_releaseDelegateType, state, nameof(ReleaseState.Invoke));
         }
 
-        private int GetGpuTemp_Callback(IntPtr pThis, out double pTemperature, double resultValue, Action onCalled, Action<IntPtr> captureThis, Action<double> captureOut)
+        private sealed class GetGpuListState
         {
-            onCalled();
-            captureThis(pThis);
-            pTemperature = resultValue;
-            captureOut(pTemperature);
-            return 0;
+            public IntPtr ResultValue;
+            public int ErrorCode = 0;
+            public bool Called;
+            public IntPtr CapturedThis;
+            public IntPtr CapturedOut;
+
+            public int Invoke(IntPtr pThis, out IntPtr ppGPUList)
+            {
+                Called = true;
+                CapturedThis = pThis;
+                ppGPUList = ResultValue;
+                CapturedOut = ppGPUList;
+                return ErrorCode;
+            }
         }
 
-        private int Release_Callback(IntPtr pThis, int resultValue, Action onCalled, Action<IntPtr> captureThis)
+        private sealed class GetGpuListSizeState
         {
-            onCalled();
-            captureThis(pThis);
-            return resultValue;
+            public uint ResultValue;
+            public bool Called;
+            public IntPtr CapturedThis;
+
+            public uint Invoke(IntPtr pThis)
+            {
+                Called = true;
+                CapturedThis = pThis;
+                return ResultValue;
+            }
+        }
+
+        private sealed class GetGpuAtState
+        {
+            public IntPtr ResultValue;
+            public bool Called;
+            public IntPtr CapturedThis;
+            public int CapturedIndex;
+            public IntPtr CapturedOut;
+
+            public int Invoke(IntPtr pThis, int location, out IntPtr ppGPU)
+            {
+                Called = true;
+                CapturedThis = pThis;
+                CapturedIndex = location;
+                ppGPU = ResultValue;
+                CapturedOut = ppGPU;
+                return 0;
+            }
+        }
+
+        private sealed class GetGpuNameState
+        {
+            public IntPtr ResultValue;
+            public bool Called;
+            public IntPtr CapturedThis;
+            public IntPtr CapturedOut;
+
+            public int Invoke(IntPtr pThis, out IntPtr ppName)
+            {
+                Called = true;
+                CapturedThis = pThis;
+                ppName = ResultValue;
+                CapturedOut = ppName;
+                return 0;
+            }
+        }
+
+        private sealed class GetGpuUniqueIdState
+        {
+            public int ResultValue;
+            public bool Called;
+            public IntPtr CapturedThis;
+            public int CapturedOut;
+
+            public int Invoke(IntPtr pThis, out int pUniqueId)
+            {
+                Called = true;
+                CapturedThis = pThis;
+                pUniqueId = ResultValue;
+                CapturedOut = pUniqueId;
+                return 0;
+            }
+        }
+
+        private sealed class GetGpuTypeState
+        {
+            public int ResultValue;
+            public bool Called;
+            public IntPtr CapturedThis;
+            public int CapturedOut;
+
+            public int Invoke(IntPtr pThis, out int pGpuType)
+            {
+                Called = true;
+                CapturedThis = pThis;
+                pGpuType = ResultValue;
+                CapturedOut = pGpuType;
+                return 0;
+            }
+        }
+
+        private sealed class GetPerfServicesState
+        {
+            public IntPtr ResultValue;
+            public bool Called;
+            public IntPtr CapturedThis;
+            public IntPtr CapturedOut;
+
+            public int Invoke(IntPtr pThis, out IntPtr ppPerfMonitoringServices)
+            {
+                Called = true;
+                CapturedThis = pThis;
+                ppPerfMonitoringServices = ResultValue;
+                CapturedOut = ppPerfMonitoringServices;
+                return 0;
+            }
+        }
+
+        private sealed class GetCurrentMetricsState
+        {
+            public IntPtr ResultValue;
+            public bool Called;
+            public IntPtr CapturedThis;
+            public IntPtr CapturedGpu;
+            public IntPtr CapturedOut;
+
+            public int Invoke(IntPtr pThis, IntPtr pGPU, out IntPtr ppGPUMetrics)
+            {
+                Called = true;
+                CapturedThis = pThis;
+                CapturedGpu = pGPU;
+                ppGPUMetrics = ResultValue;
+                CapturedOut = ppGPUMetrics;
+                return 0;
+            }
+        }
+
+        private sealed class GetSupportedMetricsState
+        {
+            public IntPtr ResultValue;
+            public bool Called;
+            public IntPtr CapturedThis;
+            public IntPtr CapturedGpu;
+            public IntPtr CapturedOut;
+
+            public int Invoke(IntPtr pThis, IntPtr pGPU, out IntPtr ppGPUMetricsSupport)
+            {
+                Called = true;
+                CapturedThis = pThis;
+                CapturedGpu = pGPU;
+                ppGPUMetricsSupport = ResultValue;
+                CapturedOut = ppGPUMetricsSupport;
+                return 0;
+            }
+        }
+
+        private sealed class IsSupportedTempState
+        {
+            public byte ResultValue;
+            public bool Called;
+            public IntPtr CapturedThis;
+            public byte CapturedOut;
+
+            public int Invoke(IntPtr pThis, out byte pIsSupported)
+            {
+                Called = true;
+                CapturedThis = pThis;
+                pIsSupported = ResultValue;
+                CapturedOut = pIsSupported;
+                return 0;
+            }
+        }
+
+        private sealed class GetGpuTempState
+        {
+            public double ResultValue;
+            public bool Called;
+            public IntPtr CapturedThis;
+            public double CapturedOut;
+
+            public int Invoke(IntPtr pThis, out double pTemperature)
+            {
+                Called = true;
+                CapturedThis = pThis;
+                pTemperature = ResultValue;
+                CapturedOut = pTemperature;
+                return 0;
+            }
+        }
+
+        private sealed class ReleaseState
+        {
+            public int ResultValue;
+            public bool Called;
+            public IntPtr CapturedThis;
+
+            public int Invoke(IntPtr pThis)
+            {
+                Called = true;
+                CapturedThis = pThis;
+                return ResultValue;
+            }
         }
     }
 }
