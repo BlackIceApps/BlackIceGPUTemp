@@ -52,21 +52,26 @@ namespace BlackIceGPUTemp.Tray
             if (minTemp.Value >= BaselineMinTemp)
             {
                 finalMinTemp = BaselineMinTemp;
+                finalMaxTemp = maxTemp.Value + (range > 0 ? range * PaddingFactor : 0);
+                
+                if (finalMaxTemp - finalMinTemp < MinTemperatureRange)
+                {
+                    finalMaxTemp = finalMinTemp + MinTemperatureRange;
+                }
             }
             else
             {
                 finalMinTemp = minTemp.Value - (range > 0 ? range * PaddingFactor : 0);
-            }
+                finalMaxTemp = maxTemp.Value + (range > 0 ? range * PaddingFactor : 0);
 
-            finalMaxTemp = maxTemp.Value + (range > 0 ? range * PaddingFactor : 0);
-
-            var finalRange = finalMaxTemp - finalMinTemp;
-            if (finalRange < MinTemperatureRange)
-            {
-                var center = (finalMaxTemp + finalMinTemp) / 2.0;
-                var halfRange = MinTemperatureRange / 2.0;
-                finalMinTemp = center - halfRange;
-                finalMaxTemp = center + halfRange;
+                var finalRange = finalMaxTemp - finalMinTemp;
+                if (finalRange < MinTemperatureRange)
+                {
+                    var center = (finalMaxTemp + finalMinTemp) / 2.0;
+                    var halfRange = MinTemperatureRange / 2.0;
+                    finalMinTemp = center - halfRange;
+                    finalMaxTemp = center + halfRange;
+                }
             }
 
             return ((float)finalMinTemp, (float)finalMaxTemp);

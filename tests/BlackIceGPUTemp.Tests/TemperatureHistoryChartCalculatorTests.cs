@@ -51,8 +51,8 @@ namespace BlackIceGPUTemp.Tests
 
             var (min, max) = TemperatureHistoryChartCalculator.CalculateTemperatureRange(snapshot);
 
-            Assert.Equal(60.0, min);
-            Assert.Equal(70.0, max);
+            Assert.Equal(40.0, min);
+            Assert.Equal(50.0, max);
         }
 
         [Fact]
@@ -67,9 +67,9 @@ namespace BlackIceGPUTemp.Tests
 
             var (min, max) = TemperatureHistoryChartCalculator.CalculateTemperatureRange(snapshot);
 
-            Assert.True(min < 50.0);
+            Assert.Equal(40.0, min);
             Assert.True(max > 70.0);
-            Assert.True(max - min > 20.0);
+            Assert.True(max - min > 30.0);
         }
 
         [Fact]
@@ -84,8 +84,8 @@ namespace BlackIceGPUTemp.Tests
 
             var (min, max) = TemperatureHistoryChartCalculator.CalculateTemperatureRange(snapshot);
 
-            Assert.Equal(60.0, min);
-            Assert.Equal(70.0, max);
+            Assert.Equal(40.0, min);
+            Assert.Equal(50.0, max);
             Assert.Equal(TemperatureHistoryChartCalculator.MinTemperatureRange, max - min);
         }
 
@@ -100,9 +100,26 @@ namespace BlackIceGPUTemp.Tests
 
             var (min, max) = TemperatureHistoryChartCalculator.CalculateTemperatureRange(snapshot);
 
+            Assert.Equal(40.0, min);
+            Assert.True(max >= 50.0);
             Assert.True(max - min >= TemperatureHistoryChartCalculator.MinTemperatureRange);
-            Assert.True(min < 65.0);
-            Assert.True(max > 66.0);
+        }
+
+        [Fact]
+        public void CalculateTemperatureRange_ConstantTemperatureAt45_Returns40To50()
+        {
+            var snapshot = new List<TemperatureHistorySample>
+            {
+                CreateSample(10, 45.0),
+                CreateSample(20, 45.0),
+                CreateSample(30, 45.0)
+            };
+
+            var (min, max) = TemperatureHistoryChartCalculator.CalculateTemperatureRange(snapshot);
+
+            Assert.Equal(40.0, min);
+            Assert.Equal(50.0, max);
+            Assert.Equal(TemperatureHistoryChartCalculator.MinTemperatureRange, max - min);
         }
 
         [Fact]
