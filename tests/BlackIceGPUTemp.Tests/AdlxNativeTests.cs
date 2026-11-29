@@ -134,8 +134,6 @@ namespace BlackIceGPUTemp.Tests
         public void GetGpuList_VtableDispatch_InvokesCorrectFunction()
         {
             var native = CreateTestNative(true);
-            IntPtr systemPtr = Marshal.AllocHGlobal(IntPtr.Size);
-            _allocatedHandles.Add(systemPtr);
 
             IntPtr gpuListVtable = Marshal.AllocHGlobal(10 * IntPtr.Size);
             _allocatedHandles.Add(gpuListVtable);
