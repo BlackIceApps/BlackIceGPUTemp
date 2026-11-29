@@ -122,6 +122,84 @@ namespace BlackIceGPUTemp.Tests
         }
 
         [Fact]
+        public void CalculateTemperatureRange_AllTemperaturesAbove40_ReturnsBaselineMinimum()
+        {
+            var snapshot = new List<TemperatureHistorySample>
+            {
+                CreateSample(10, 50.0),
+                CreateSample(20, 60.0),
+                CreateSample(30, 70.0)
+            };
+
+            var (min, max) = TemperatureHistoryChartCalculator.CalculateTemperatureRange(snapshot);
+
+            Assert.Equal(40.0, min);
+            Assert.True(max > 70.0);
+        }
+
+        [Fact]
+        public void CalculateTemperatureRange_MinTemperatureExactly40_ReturnsBaselineMinimum()
+        {
+            var snapshot = new List<TemperatureHistorySample>
+            {
+                CreateSample(10, 40.0),
+                CreateSample(20, 60.0)
+            };
+
+            var (min, max) = TemperatureHistoryChartCalculator.CalculateTemperatureRange(snapshot);
+
+            Assert.Equal(40.0, min);
+            Assert.True(max > 60.0);
+        }
+
+        [Fact]
+        public void CalculateTemperatureRange_MinTemperatureBelow40_ExtendsBelowMin()
+        {
+            var snapshot = new List<TemperatureHistorySample>
+            {
+                CreateSample(10, 30.0),
+                CreateSample(20, 50.0)
+            };
+
+            var (min, max) = TemperatureHistoryChartCalculator.CalculateTemperatureRange(snapshot);
+
+            Assert.True(min < 30.0);
+            Assert.True(max > 50.0);
+        }
+
+        [Fact]
+        public void CalculateTemperatureRange_HighTemperatures_UpperBoundIncludesMargin()
+        {
+            var snapshot = new List<TemperatureHistorySample>
+            {
+                CreateSample(10, 80.0),
+                CreateSample(20, 90.0)
+            };
+
+            var (min, max) = TemperatureHistoryChartCalculator.CalculateTemperatureRange(snapshot);
+
+            Assert.Equal(40.0, min);
+            Assert.True(max > 90.0);
+        }
+
+        [Fact]
+        public void CalculateTemperatureRange_ConstantTemperature_EnforcesMinimumRangeAndBaseline()
+        {
+            var snapshot = new List<TemperatureHistorySample>
+            {
+                CreateSample(10, 45.0),
+                CreateSample(20, 45.0),
+                CreateSample(30, 45.0)
+            };
+
+            var (min, max) = TemperatureHistoryChartCalculator.CalculateTemperatureRange(snapshot);
+
+            Assert.Equal(40.0, min);
+            Assert.Equal(50.0, max);
+            Assert.Equal(TemperatureHistoryChartCalculator.MinTemperatureRange, max - min);
+        }
+
+        [Fact]
         public void MapSampleToPoint_ValidSample_ReturnsCorrectCoordinates()
         {
             var chartRect = new System.Drawing.Rectangle(100, 50, 600, 300);
