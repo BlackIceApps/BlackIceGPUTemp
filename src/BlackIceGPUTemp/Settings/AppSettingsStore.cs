@@ -73,20 +73,10 @@ namespace BlackIceGPUTemp.Settings
         {
             try
             {
-                string directory = Path.GetDirectoryName(_settingsFilePath);
-                if (!string.IsNullOrEmpty(directory) && !Directory.Exists(directory))
-                {
-                    Directory.CreateDirectory(directory);
-                }
-
                 SettingsData data = LoadSettingsDataOrDefault();
                 data.IconTextColor = ColorToHex(color);
 
-                using (var stream = File.Create(_settingsFilePath))
-                {
-                    var serializer = new DataContractJsonSerializer(typeof(SettingsData));
-                    serializer.WriteObject(stream, data);
-                }
+                WriteSettingsAtomically(data);
             }
             catch (Exception ex)
             {
@@ -152,24 +142,58 @@ namespace BlackIceGPUTemp.Settings
                     theme = TemperatureHistoryTheme.Light;
                 }
 
-                string directory = Path.GetDirectoryName(_settingsFilePath);
-                if (!string.IsNullOrEmpty(directory) && !Directory.Exists(directory))
-                {
-                    Directory.CreateDirectory(directory);
-                }
-
                 SettingsData data = LoadSettingsDataOrDefault();
                 data.TemperatureHistoryTheme = theme.ToString();
 
-                using (var stream = File.Create(_settingsFilePath))
-                {
-                    var serializer = new DataContractJsonSerializer(typeof(SettingsData));
-                    serializer.WriteObject(stream, data);
-                }
+                WriteSettingsAtomically(data);
             }
             catch (Exception ex)
             {
                 Logger.LogError($"Failed to save temperature history theme settings: {ex.Message}", ex);
+            }
+        }
+
+        private void WriteSettingsAtomically(SettingsData data)
+        {
+            string directory = Path.GetDirectoryName(_settingsFilePath);
+            if (!string.IsNullOrEmpty(directory) && !Directory.Exists(directory))
+            {
+                Directory.CreateDirectory(directory);
+            }
+
+            string tempFilePath = Path.Combine(directory ?? Path.GetDirectoryName(_settingsFilePath) ?? "", Guid.NewGuid().ToString("N") + ".tmp");
+
+            try
+            {
+                using (var stream = new FileStream(tempFilePath, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+                {
+                    var serializer = new DataContractJsonSerializer(typeof(SettingsData));
+                    serializer.WriteObject(stream, data);
+                    stream.Flush(true);
+                }
+
+                if (File.Exists(_settingsFilePath))
+                {
+                    File.Replace(tempFilePath, _settingsFilePath, null);
+                }
+                else
+                {
+                    File.Move(tempFilePath, _settingsFilePath);
+                }
+            }
+            catch
+            {
+                try
+                {
+                    if (File.Exists(tempFilePath))
+                    {
+                        File.Delete(tempFilePath);
+                    }
+                }
+                catch
+                {
+                }
+                throw;
             }
         }
 
