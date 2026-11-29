@@ -10,8 +10,8 @@ namespace BlackIceGPUTemp.Tray
 {
     internal sealed class TemperatureHistoryForm : Form
     {
-        private const int InitialWidth = 400;
-        private const int InitialHeight = 200;
+        private const int InitialWidth = 460;
+        private const int InitialHeight = 230;
 
         private const int MarginLeft = 8;
         private const int MarginRight = 20;
