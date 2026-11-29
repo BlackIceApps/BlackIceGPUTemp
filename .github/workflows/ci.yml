@@ -13,7 +13,7 @@ on:
     paths-ignore:
       - '.gitignore'
       - '*.md'
-- '**/*.md'
+      - '**/*.md'
 
 permissions:
   contents: read
