@@ -191,5 +191,177 @@ namespace BlackIceGPUTemp.Tests
             Assert.Equal(100, result.G);
             Assert.Equal(50, result.B);
         }
+
+        [Fact]
+        public void SaveIconTextColor_PreservesExistingTheme()
+        {
+            var store = CreateStore();
+            File.WriteAllText(GetSettingsFilePath(), "{\"IconTextColor\": \"#FF0000\", \"TemperatureHistoryTheme\": \"Dark\"}");
+
+            store.SaveIconTextColor(Color.Blue);
+
+            string json = File.ReadAllText(GetSettingsFilePath());
+            Assert.Contains("\"IconTextColor\"", json);
+            Assert.Contains("#0000FF", json);
+            Assert.Contains("\"TemperatureHistoryTheme\"", json);
+            Assert.Contains("\"Dark\"", json);
+        }
+
+        [Fact]
+        public void SaveTemperatureHistoryTheme_PreservesExistingIconTextColor()
+        {
+            var store = CreateStore();
+            File.WriteAllText(GetSettingsFilePath(), "{\"IconTextColor\": \"#FF0000\", \"TemperatureHistoryTheme\": \"Light\"}");
+
+            store.SaveTemperatureHistoryTheme(TemperatureHistoryTheme.Dark);
+
+            string json = File.ReadAllText(GetSettingsFilePath());
+            Assert.Contains("\"TemperatureHistoryTheme\"", json);
+            Assert.Contains("\"Dark\"", json);
+            Assert.Contains("\"IconTextColor\"", json);
+            Assert.Contains("#FF0000", json);
+        }
+
+        [Fact]
+        public void SaveAndLoadTemperatureHistoryTheme_RoundTrip()
+        {
+            var store = CreateStore();
+
+            store.SaveTemperatureHistoryTheme(TemperatureHistoryTheme.Dark);
+            var loaded = store.LoadTemperatureHistoryTheme();
+
+            Assert.Equal(TemperatureHistoryTheme.Dark, loaded);
+
+            store.SaveTemperatureHistoryTheme(TemperatureHistoryTheme.Light);
+            loaded = store.LoadTemperatureHistoryTheme();
+
+            Assert.Equal(TemperatureHistoryTheme.Light, loaded);
+        }
+
+        [Fact]
+        public void LoadTemperatureHistoryTheme_MissingField_ReturnsLight()
+        {
+            File.WriteAllText(GetSettingsFilePath(), "{\"IconTextColor\": \"#FF0000\"}");
+            var store = CreateStore();
+
+            var result = store.LoadTemperatureHistoryTheme();
+
+            Assert.Equal(TemperatureHistoryTheme.Light, result);
+        }
+
+        [Fact]
+        public void LoadTemperatureHistoryTheme_InvalidValue_ReturnsLight()
+        {
+            File.WriteAllText(GetSettingsFilePath(), "{\"IconTextColor\": \"#FF0000\", \"TemperatureHistoryTheme\": \"Invalid\"}");
+            var store = CreateStore();
+
+            var result = store.LoadTemperatureHistoryTheme();
+
+            Assert.Equal(TemperatureHistoryTheme.Light, result);
+        }
+
+        [Fact]
+        public void LoadTemperatureHistoryTheme_NumericValue_ReturnsLight()
+        {
+            File.WriteAllText(GetSettingsFilePath(), "{\"IconTextColor\": \"#FF0000\", \"TemperatureHistoryTheme\": \"42\"}");
+            var store = CreateStore();
+
+            var result = store.LoadTemperatureHistoryTheme();
+
+            Assert.Equal(TemperatureHistoryTheme.Light, result);
+        }
+
+        [Fact]
+        public void LoadTemperatureHistoryTheme_LargeNumericValue_ReturnsLight()
+        {
+            File.WriteAllText(GetSettingsFilePath(), "{\"IconTextColor\": \"#FF0000\", \"TemperatureHistoryTheme\": \"999\"}");
+            var store = CreateStore();
+
+            var result = store.LoadTemperatureHistoryTheme();
+
+            Assert.Equal(TemperatureHistoryTheme.Light, result);
+        }
+
+        [Fact]
+        public void LoadTemperatureHistoryTheme_NumericValueMatchingDefinedEnum_ReturnsLight()
+        {
+            File.WriteAllText(GetSettingsFilePath(), "{\"IconTextColor\": \"#FF0000\", \"TemperatureHistoryTheme\": \"1\"}");
+            var store = CreateStore();
+
+            var result = store.LoadTemperatureHistoryTheme();
+
+            Assert.Equal(TemperatureHistoryTheme.Light, result);
+        }
+
+        [Fact]
+        public void LoadTemperatureHistoryTheme_ZeroNumericValue_ReturnsLight()
+        {
+            File.WriteAllText(GetSettingsFilePath(), "{\"IconTextColor\": \"#FF0000\", \"TemperatureHistoryTheme\": \"0\"}");
+            var store = CreateStore();
+
+            var result = store.LoadTemperatureHistoryTheme();
+
+            Assert.Equal(TemperatureHistoryTheme.Light, result);
+        }
+
+        [Fact]
+        public void SaveTemperatureHistoryTheme_CreatesSettingsFileWhenMissing()
+        {
+            var store = CreateStore();
+
+            store.SaveTemperatureHistoryTheme(TemperatureHistoryTheme.Dark);
+
+            Assert.True(File.Exists(GetSettingsFilePath()));
+
+            string json = File.ReadAllText(GetSettingsFilePath());
+            Assert.Contains("\"TemperatureHistoryTheme\"", json);
+            Assert.Contains("\"Dark\"", json);
+            Assert.Contains("\"IconTextColor\"", json);
+            Assert.Contains("#FFFFFF", json);
+        }
+
+        [Fact]
+        public void SaveTemperatureHistoryTheme_InvalidEnumValue_DefaultsToLight()
+        {
+            var store = CreateStore();
+
+            store.SaveTemperatureHistoryTheme((TemperatureHistoryTheme)999);
+
+            Assert.True(File.Exists(GetSettingsFilePath()));
+
+            string json = File.ReadAllText(GetSettingsFilePath());
+            Assert.Contains("\"TemperatureHistoryTheme\"", json);
+            Assert.Contains("\"Light\"", json);
+            Assert.Contains("\"IconTextColor\"", json);
+            Assert.Contains("#FFFFFF", json);
+        }
+
+        [Fact]
+        public void SaveIconTextColor_DoesNotOverwriteInvalidJson()
+        {
+            var store = CreateStore();
+            File.WriteAllText(GetSettingsFilePath(), "{ invalid json }");
+
+            var ex = Record.Exception(() => store.SaveIconTextColor(Color.Blue));
+
+            Assert.Null(ex);
+
+            string json = File.ReadAllText(GetSettingsFilePath());
+            Assert.Equal("{ invalid json }", json);
+        }
+
+        [Fact]
+        public void SaveTemperatureHistoryTheme_DoesNotOverwriteInvalidJson()
+        {
+            var store = CreateStore();
+            File.WriteAllText(GetSettingsFilePath(), "{ invalid json }");
+
+            var ex = Record.Exception(() => store.SaveTemperatureHistoryTheme(TemperatureHistoryTheme.Dark));
+
+            Assert.Null(ex);
+
+            string json = File.ReadAllText(GetSettingsFilePath());
+            Assert.Equal("{ invalid json }", json);
+        }
     }
 }
