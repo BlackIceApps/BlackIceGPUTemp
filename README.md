@@ -66,6 +66,8 @@ The selected tray temperature text color is stored in:
 
 If the setting is missing or invalid, the application uses white. Settings read or write errors do not prevent normal application operation.
 
+The temperature history chart theme (Light or Dark) is also stored in this file and restored between application launches.
+
 ### Logs
 
 Logs are written to:
