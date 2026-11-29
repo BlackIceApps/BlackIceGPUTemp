@@ -79,10 +79,8 @@ namespace BlackIceGPUTemp.Settings
                     Directory.CreateDirectory(directory);
                 }
 
-                var data = new SettingsData
-                {
-                    IconTextColor = ColorToHex(color)
-                };
+                SettingsData data = LoadSettingsDataOrDefault();
+                data.IconTextColor = ColorToHex(color);
 
                 using (var stream = File.Create(_settingsFilePath))
                 {
@@ -94,6 +92,107 @@ namespace BlackIceGPUTemp.Settings
             {
                 Logger.LogError($"Failed to save icon text color settings: {ex.Message}", ex);
             }
+        }
+
+        public TemperatureHistoryTheme LoadTemperatureHistoryTheme()
+        {
+            try
+            {
+                using (var stream = File.OpenRead(_settingsFilePath))
+                {
+                    var serializer = new DataContractJsonSerializer(typeof(SettingsData));
+                    var data = (SettingsData?)serializer.ReadObject(stream);
+
+                    if (data == null)
+                    {
+                        Logger.LogWarn("Settings file contains invalid JSON (null data)");
+                        return TemperatureHistoryTheme.Light;
+                    }
+
+                    if (string.IsNullOrEmpty(data.TemperatureHistoryTheme))
+                    {
+                        return TemperatureHistoryTheme.Light;
+                    }
+
+                    if (Enum.TryParse<TemperatureHistoryTheme>(data.TemperatureHistoryTheme, true, out TemperatureHistoryTheme parsed))
+                    {
+                        return parsed;
+                    }
+
+                    Logger.LogWarn($"Invalid TemperatureHistoryTheme value: {data.TemperatureHistoryTheme}");
+                    return TemperatureHistoryTheme.Light;
+                }
+            }
+            catch (FileNotFoundException)
+            {
+                return TemperatureHistoryTheme.Light;
+            }
+            catch (DirectoryNotFoundException)
+            {
+                return TemperatureHistoryTheme.Light;
+            }
+            catch (Exception ex)
+            {
+                Logger.LogWarn($"Failed to load temperature history theme settings: {ex.Message}");
+                return TemperatureHistoryTheme.Light;
+            }
+        }
+
+        public void SaveTemperatureHistoryTheme(TemperatureHistoryTheme theme)
+        {
+            try
+            {
+                string directory = Path.GetDirectoryName(_settingsFilePath);
+                if (!string.IsNullOrEmpty(directory) && !Directory.Exists(directory))
+                {
+                    Directory.CreateDirectory(directory);
+                }
+
+                SettingsData data = LoadSettingsDataOrDefault();
+                data.TemperatureHistoryTheme = theme.ToString();
+
+                using (var stream = File.Create(_settingsFilePath))
+                {
+                    var serializer = new DataContractJsonSerializer(typeof(SettingsData));
+                    serializer.WriteObject(stream, data);
+                }
+            }
+            catch (Exception ex)
+            {
+                Logger.LogError($"Failed to save temperature history theme settings: {ex.Message}", ex);
+            }
+        }
+
+        private SettingsData LoadSettingsDataOrDefault()
+        {
+            try
+            {
+                using (var stream = File.OpenRead(_settingsFilePath))
+                {
+                    var serializer = new DataContractJsonSerializer(typeof(SettingsData));
+                    var data = (SettingsData?)serializer.ReadObject(stream);
+
+                    if (data != null)
+                    {
+                        return data;
+                    }
+                }
+            }
+            catch (FileNotFoundException)
+            {
+            }
+            catch (DirectoryNotFoundException)
+            {
+            }
+            catch
+            {
+            }
+
+            return new SettingsData
+            {
+                IconTextColor = ColorToHex(Color.White),
+                TemperatureHistoryTheme = TemperatureHistoryTheme.Light.ToString()
+            };
         }
 
         private static bool TryParseColor(string hex, out Color color)
@@ -138,11 +237,20 @@ namespace BlackIceGPUTemp.Settings
             return $"#{color.R:X2}{color.G:X2}{color.B:X2}";
         }
 
+        public enum TemperatureHistoryTheme
+        {
+            Light,
+            Dark
+        }
+
         [DataContract]
         private sealed class SettingsData
         {
             [DataMember(Name = "IconTextColor")]
             public string? IconTextColor { get; set; }
+
+            [DataMember(Name = "TemperatureHistoryTheme", EmitDefaultValue = false)]
+            public string? TemperatureHistoryTheme { get; set; }
         }
     }
 }
