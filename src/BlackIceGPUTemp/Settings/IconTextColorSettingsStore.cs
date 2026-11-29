@@ -116,7 +116,10 @@ namespace BlackIceGPUTemp.Settings
 
                     if (Enum.TryParse<TemperatureHistoryTheme>(data.TemperatureHistoryTheme, true, out TemperatureHistoryTheme parsed))
                     {
-                        return parsed;
+                        if (Enum.IsDefined(typeof(TemperatureHistoryTheme), parsed))
+                        {
+                            return parsed;
+                        }
                     }
 
                     Logger.LogWarn($"Invalid TemperatureHistoryTheme value: {data.TemperatureHistoryTheme}");
@@ -142,6 +145,11 @@ namespace BlackIceGPUTemp.Settings
         {
             try
             {
+                if (!Enum.IsDefined(typeof(TemperatureHistoryTheme), theme))
+                {
+                    theme = TemperatureHistoryTheme.Light;
+                }
+
                 string directory = Path.GetDirectoryName(_settingsFilePath);
                 if (!string.IsNullOrEmpty(directory) && !Directory.Exists(directory))
                 {
@@ -165,6 +173,8 @@ namespace BlackIceGPUTemp.Settings
 
         private SettingsData LoadSettingsDataOrDefault()
         {
+            bool fileExists = File.Exists(_settingsFilePath);
+
             try
             {
                 using (var stream = File.OpenRead(_settingsFilePath))
@@ -184,8 +194,10 @@ namespace BlackIceGPUTemp.Settings
             catch (DirectoryNotFoundException)
             {
             }
-            catch
+
+            if (fileExists)
             {
+                throw new InvalidOperationException("Failed to read or deserialize existing settings file");
             }
 
             return new SettingsData
@@ -235,12 +247,6 @@ namespace BlackIceGPUTemp.Settings
         private static string ColorToHex(Color color)
         {
             return $"#{color.R:X2}{color.G:X2}{color.B:X2}";
-        }
-
-        public enum TemperatureHistoryTheme
-        {
-            Light,
-            Dark
         }
 
         [DataContract]
