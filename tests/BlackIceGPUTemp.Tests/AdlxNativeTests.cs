@@ -1,7 +1,8 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
+using System.Linq;
 using System.Reflection;
-using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using BlackIceGPUTemp.Monitoring.Providers.Amd.Native;
 using Xunit;
@@ -12,10 +13,13 @@ namespace BlackIceGPUTemp.Tests
     {
         private readonly List<IntPtr> _allocatedHandles = new();
         private readonly List<Delegate> _keptDelegates = new();
+        private readonly List<AdlxNative> _createdNatives = new();
 
-        private static AdlxNative CreateTestNative(bool isInitialized, AdlxNative.ADLXTerminateDelegate? terminate = null)
+        private AdlxNative CreateTestNative(bool isInitialized, AdlxNative.ADLXTerminateDelegate? terminate = null)
         {
-            return new AdlxNative(new IntPtr(1), _ => true, isInitialized, terminate);
+            var native = new AdlxNative(new IntPtr(1), _ => true, isInitialized, terminate ?? (() => 0));
+            _createdNatives.Add(native);
+            return native;
         }
 
         [Fact]
@@ -583,13 +587,14 @@ namespace BlackIceGPUTemp.Tests
         public void GetVtableDelegate_ZeroInstancePointer_ThrowsArgumentException()
         {
             var native = CreateTestNative(true);
-
-            var ex = Assert.Throws<ArgumentException>(() => native.GetType()
+            var method = native.GetType()
                 .GetMethod("GetVtableDelegate", BindingFlags.NonPublic | BindingFlags.Static)!
-                .MakeGenericMethod(typeof(ReleaseDelegate))
-                .Invoke(null, new object[] { IntPtr.Zero, 1 }));
+                .MakeGenericMethod(typeof(ReleaseDelegate));
 
-            Assert.NotNull(ex);
+            var ex = Assert.Throws<TargetInvocationException>(() => method.Invoke(null, new object[] { IntPtr.Zero, GetVtableIndexValue(1) }));
+            var innerEx = ex.InnerException;
+            Assert.NotNull(innerEx);
+            Assert.IsType<ArgumentException>(innerEx);
         }
 
         [Fact]
@@ -600,13 +605,15 @@ namespace BlackIceGPUTemp.Tests
             _allocatedHandles.Add(instance);
             Marshal.WriteIntPtr(instance, IntPtr.Zero);
 
-            var ex = Assert.Throws<InvalidOperationException>(() => native.GetType()
+            var method = native.GetType()
                 .GetMethod("GetVtableDelegate", BindingFlags.NonPublic | BindingFlags.Static)!
-                .MakeGenericMethod(typeof(ReleaseDelegate))
-                .Invoke(null, new object[] { instance, 1 }));
+                .MakeGenericMethod(typeof(ReleaseDelegate));
 
-            Assert.NotNull(ex);
-            Assert.Contains("Vtable pointer is zero", ex.Message);
+            var ex = Assert.Throws<TargetInvocationException>(() => method.Invoke(null, new object[] { instance, GetVtableIndexValue(1) }));
+            var innerEx = ex.InnerException;
+            Assert.NotNull(innerEx);
+            Assert.IsType<InvalidOperationException>(innerEx);
+            Assert.Contains("Vtable pointer is zero", innerEx.Message);
         }
 
         [Fact]
@@ -621,13 +628,15 @@ namespace BlackIceGPUTemp.Tests
             Marshal.WriteIntPtr(instance, vtable);
             Marshal.WriteIntPtr(vtable, 1 * IntPtr.Size, IntPtr.Zero);
 
-            var ex = Assert.Throws<InvalidOperationException>(() => native.GetType()
+            var method = native.GetType()
                 .GetMethod("GetVtableDelegate", BindingFlags.NonPublic | BindingFlags.Static)!
-                .MakeGenericMethod(typeof(ReleaseDelegate))
-                .Invoke(null, new object[] { instance, 1 }));
+                .MakeGenericMethod(typeof(ReleaseDelegate));
 
-            Assert.NotNull(ex);
-            Assert.Contains("Vtable method pointer at index 1", ex.Message);
+            var ex = Assert.Throws<TargetInvocationException>(() => method.Invoke(null, new object[] { instance, GetVtableIndexValue(1) }));
+            var innerEx = ex.InnerException;
+            Assert.NotNull(innerEx);
+            Assert.IsType<InvalidOperationException>(innerEx);
+            Assert.Contains("Vtable method pointer at index 1", innerEx.Message);
         }
 
         [Fact]
@@ -683,6 +692,28 @@ namespace BlackIceGPUTemp.Tests
 
         public void Dispose()
         {
+            foreach (var native in _createdNatives)
+            {
+                try
+                {
+                    if (!native.IsDisposed)
+                    {
+                        try
+                        {
+                            native.Terminate();
+                        }
+                        catch (InvalidOperationException)
+                        {
+                        }
+                        native.Dispose();
+                    }
+                }
+                catch
+                {
+                }
+            }
+            _createdNatives.Clear();
+
             foreach (var handle in _allocatedHandles)
             {
                 try
@@ -698,6 +729,12 @@ namespace BlackIceGPUTemp.Tests
             }
             _allocatedHandles.Clear();
             _keptDelegates.Clear();
+        }
+
+        private static object GetVtableIndexValue(int index)
+        {
+            var type = typeof(AdlxNative).GetNestedType("AdlxVtableIndex", BindingFlags.NonPublic);
+            return Enum.ToObject(type!, index);
         }
 
         [UnmanagedFunctionPointer(CallingConvention.StdCall)]
