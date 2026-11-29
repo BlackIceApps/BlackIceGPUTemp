@@ -125,7 +125,7 @@ The tray menu allows users to change the temperature text color using the standa
 - Samples are recorded through the existing monitoring cycle; no separate GPU polling timer is introduced for the chart.
 - Missing/failed readings create gaps in the plotted line.
 - The history window is hidden rather than destroyed when the user closes it; it is disposed during application shutdown.
-- The window supports Light and Dark themes, and the selected theme is persisted in the existing settings file.
+- The window supports Light and Dark themes, and the selected theme is persisted in the existing settings file. Light is used when the setting is missing or invalid.
 - The application icon is embedded in the executable and reused by the history window. The dynamically generated tray temperature icon remains separate.
 - The tray context menu provides `Show/Hide` to toggle the temperature history window.
 - The tray menu uses a fixed `Show/Hide` label for the history window toggle.
