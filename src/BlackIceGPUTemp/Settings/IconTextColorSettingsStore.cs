@@ -114,7 +114,7 @@ namespace BlackIceGPUTemp.Settings
                         return TemperatureHistoryTheme.Light;
                     }
 
-                    string themeValue = data.TemperatureHistoryTheme.Trim();
+                    string themeValue = data.TemperatureHistoryTheme!.Trim();
                     if (string.Equals(themeValue, "Light", StringComparison.OrdinalIgnoreCase))
                     {
                         return TemperatureHistoryTheme.Light;
