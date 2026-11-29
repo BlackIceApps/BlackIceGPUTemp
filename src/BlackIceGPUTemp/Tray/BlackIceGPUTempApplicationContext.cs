@@ -85,6 +85,8 @@ namespace BlackIceGPUTemp.Tray
 
             _historyBuffer = new TemperatureHistoryBuffer(new StopwatchClock());
             _temperatureHistoryForm = new TemperatureHistoryForm(_historyBuffer);
+            _temperatureHistoryForm.Theme = _iconTextColorStore.LoadTemperatureHistoryTheme();
+            _temperatureHistoryForm.ThemeChanged += OnTemperatureHistoryThemeChanged;
 
             var initToken = _cancellationTokenSource.Token;
             _trayMenu = new TrayMenu(_uiDispatcher.Handle);
@@ -151,6 +153,11 @@ namespace BlackIceGPUTemp.Tray
                     _iconTextColorStore.SaveIconTextColor(_iconTextColor);
                 }
             }
+        }
+
+        private void OnTemperatureHistoryThemeChanged(object? sender, EventArgs e)
+        {
+            _iconTextColorStore.SaveTemperatureHistoryTheme(_temperatureHistoryForm.Theme);
         }
 
         private void RetryInitialization()
@@ -466,6 +473,7 @@ namespace BlackIceGPUTemp.Tray
                     {
                         if (_temperatureHistoryForm != null)
                         {
+                            _temperatureHistoryForm.ThemeChanged -= OnTemperatureHistoryThemeChanged;
                             _temperatureHistoryForm.AllowClose();
                             _temperatureHistoryForm.Dispose();
                         }
