@@ -690,43 +690,61 @@ namespace BlackIceGPUTemp.Tests
 
         public void Dispose()
         {
+            var cleanupExceptions = new List<Exception>();
+
             foreach (var native in _createdNatives)
             {
+                if (native.IsDisposed)
+                {
+                    continue;
+                }
+
                 try
                 {
-                    if (!native.IsDisposed)
-                    {
-                        try
-                        {
-                            native.Terminate();
-                        }
-                        catch (InvalidOperationException)
-                        {
-                        }
-                        native.Dispose();
-                    }
+                    native.Terminate();
                 }
-                catch
+                catch (InvalidOperationException)
                 {
+                }
+                catch (Exception ex)
+                {
+                    cleanupExceptions.Add(ex);
+                }
+
+                try
+                {
+                    native.Dispose();
+                }
+                catch (Exception ex)
+                {
+                    cleanupExceptions.Add(ex);
                 }
             }
             _createdNatives.Clear();
 
             foreach (var handle in _allocatedHandles)
             {
+                if (handle == IntPtr.Zero)
+                {
+                    continue;
+                }
+
                 try
                 {
-                    if (handle != IntPtr.Zero)
-                    {
-                        Marshal.FreeHGlobal(handle);
-                    }
+                    Marshal.FreeHGlobal(handle);
                 }
-                catch
+                catch (Exception ex)
                 {
+                    cleanupExceptions.Add(ex);
                 }
             }
             _allocatedHandles.Clear();
             _keptDelegates.Clear();
+
+            if (cleanupExceptions.Count > 0)
+            {
+                throw new AggregateException("Errors occurred during ADLX test fixture cleanup.", cleanupExceptions);
+            }
         }
 
         private static object GetVtableIndexValue(int index)
