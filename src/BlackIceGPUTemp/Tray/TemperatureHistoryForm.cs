@@ -32,10 +32,16 @@ namespace BlackIceGPUTemp.Tray
         private const float GridPenWidth = 1f;
         private const float TemperatureLinePenWidth = 1f;
 
+        private const int ThemeIconSize = 24;
+        private const int ThemeIconMargin = 8;
+
         private readonly TemperatureHistoryBuffer _historyBuffer;
         private bool _allowClose = false;
         private TemperatureHistoryTheme _theme = TemperatureHistoryTheme.Light;
         private ThemePalette _palette;
+        private Rectangle _themeIconRect;
+
+        public event EventHandler? ThemeChanged;
 
         public TemperatureHistoryForm(TemperatureHistoryBuffer historyBuffer)
         {
@@ -66,6 +72,7 @@ namespace BlackIceGPUTemp.Tray
                     _palette = ThemePalette.GetDefault(_theme);
                     ApplyFormBackground();
                     Invalidate();
+                    ThemeChanged?.Invoke(this, EventArgs.Empty);
                 }
             }
         }
@@ -85,16 +92,20 @@ namespace BlackIceGPUTemp.Tray
 
             float dpi = DeviceDpi;
 
+            _themeIconRect = GetThemeIconRectangle(dpi);
+
             var snapshot = _historyBuffer.GetSnapshot();
             if (snapshot.Count == 0)
             {
                 DrawEmptyState(graphics);
+                DrawThemeIcon(graphics, dpi);
                 return;
             }
 
             var chartRect = GetChartRectangle(dpi);
             if (chartRect.Width <= 0 || chartRect.Height <= 0)
             {
+                DrawThemeIcon(graphics, dpi);
                 return;
             }
 
@@ -106,6 +117,17 @@ namespace BlackIceGPUTemp.Tray
             DrawGridLines(graphics, chartRect, dpi);
             DrawAxes(graphics, chartRect, visibleSamples, now, timeRange, dpi);
             DrawTemperatureLine(graphics, chartRect, visibleSamples, now, timeRange, dpi);
+            DrawThemeIcon(graphics, dpi);
+        }
+
+        protected override void OnMouseClick(MouseEventArgs e)
+        {
+            base.OnMouseClick(e);
+
+            if (e.Button == MouseButtons.Left && _themeIconRect.Contains(e.Location))
+            {
+                Theme = _theme == TemperatureHistoryTheme.Light ? TemperatureHistoryTheme.Dark : TemperatureHistoryTheme.Light;
+            }
         }
 
         protected override void OnVisibleChanged(EventArgs e)
@@ -146,6 +168,31 @@ namespace BlackIceGPUTemp.Tray
                 scaledMarginTop,
                 ClientSize.Width - scaledMarginLeft - scaledYAxisLabelWidth - scaledMarginRight,
                 ClientSize.Height - scaledMarginTop - scaledMarginBottom - scaledXAxisLabelHeight);
+        }
+
+        private Rectangle GetThemeIconRectangle(float dpi)
+        {
+            int scaledIconSize = TemperatureHistoryChartCalculator.ScaleForDpi(ThemeIconSize, dpi);
+            int scaledMargin = TemperatureHistoryChartCalculator.ScaleForDpi(ThemeIconMargin, dpi);
+
+            int x = ClientSize.Width - scaledMargin - scaledIconSize;
+            int y = scaledMargin;
+
+            return new Rectangle(x, y, scaledIconSize, scaledIconSize);
+        }
+
+        private void DrawThemeIcon(Graphics graphics, float dpi)
+        {
+            string iconText = _theme == TemperatureHistoryTheme.Light ? "☀" : "☾";
+
+            using (var font = new Font("Segoe UI Symbol", ThemeIconSize, FontStyle.Regular, GraphicsUnit.Point))
+            using (var brush = new SolidBrush(_palette.AxesAndText))
+            {
+                var textSize = graphics.MeasureString(iconText, font);
+                float x = _themeIconRect.Left + (_themeIconRect.Width - textSize.Width) / 2;
+                float y = _themeIconRect.Top + (_themeIconRect.Height - textSize.Height) / 2;
+                graphics.DrawString(iconText, font, brush, x, y);
+            }
         }
 
         private void DrawEmptyState(Graphics graphics)
