@@ -183,7 +183,7 @@ namespace BlackIceGPUTemp.Tray
 
         private void DrawThemeIcon(Graphics graphics, float dpi)
         {
-            string iconText = _theme == TemperatureHistoryTheme.Light ? "☀" : "☾";
+            string iconText = _theme == TemperatureHistoryTheme.Light ? "☀" : "☽";
 
             const int ThemeIconFontSize = 12;
             using (var font = new Font("Segoe UI Symbol", ThemeIconFontSize, FontStyle.Regular, GraphicsUnit.Point))
