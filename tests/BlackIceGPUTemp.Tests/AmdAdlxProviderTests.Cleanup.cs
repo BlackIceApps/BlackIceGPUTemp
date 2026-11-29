@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Reflection;
 using BlackIceGPUTemp.Monitoring.Abstractions;
 using BlackIceGPUTemp.Monitoring.Providers.Amd;
 using BlackIceGPUTemp.Monitoring.Providers.Amd.Native;
@@ -338,7 +337,7 @@ namespace BlackIceGPUTemp.Tests
             var interopType = typeof(AmdAdlxProvider).Assembly.GetType("BlackIceGPUTemp.Monitoring.Providers.Amd.AdlxInterop");
             Assert.NotNull(interopType);
 
-            var releaseInterfaceMethod = interopType!.GetMethod("ReleaseInterface", BindingFlags.Public | BindingFlags.Static);
+            var releaseInterfaceMethod = interopType!.GetMethod("ReleaseInterface", System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static);
             Assert.NotNull(releaseInterfaceMethod);
 
             IntPtr ptr = new IntPtr(0x4000);
