@@ -185,7 +185,7 @@ namespace BlackIceGPUTemp.Tray
         {
             string iconText = _theme == TemperatureHistoryTheme.Light ? "☀" : "☾";
 
-            const int ThemeIconFontSize = 16;
+            const int ThemeIconFontSize = 12;
             using (var font = new Font("Segoe UI Symbol", ThemeIconFontSize, FontStyle.Regular, GraphicsUnit.Point))
             using (var brush = new SolidBrush(_palette.AxesAndText))
             {
