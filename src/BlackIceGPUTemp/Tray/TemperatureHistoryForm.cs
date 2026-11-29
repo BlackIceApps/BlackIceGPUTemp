@@ -6,6 +6,7 @@ using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Windows.Forms;
+using BlackIceGPUTemp.Logging;
 using BlackIceGPUTemp.Monitoring.History;
 using BlackIceGPUTemp.Settings;
 
@@ -71,13 +72,21 @@ namespace BlackIceGPUTemp.Tray
         {
             const string resourceName = "BlackIceGPUTemp.BlackIceGPUTempIcon.ico";
             var assembly = Assembly.GetExecutingAssembly();
-            using (var stream = assembly.GetManifestResourceStream(resourceName))
+            try
             {
-                if (stream == null)
+                using (var stream = assembly.GetManifestResourceStream(resourceName))
                 {
-                    throw new InvalidOperationException($"Embedded resource '{resourceName}' not found in assembly '{assembly.FullName}'.");
+                    if (stream == null)
+                    {
+                        Logger.LogWarn($"Embedded resource '{resourceName}' not found in assembly '{assembly.FullName}'.");
+                        return;
+                    }
+                    Icon = new Icon(stream);
                 }
-                Icon = new Icon(stream);
+            }
+            catch (Exception ex)
+            {
+                Logger.LogWarn($"Failed to load form icon from embedded resource '{resourceName}': {ex.Message}");
             }
         }
 
