@@ -128,6 +128,9 @@ The tray menu allows users to change the temperature text color using the standa
 - The window supports Light and Dark themes, and the selected theme is persisted in the existing settings file.
 - The application icon is embedded in the executable and reused by the history window. The dynamically generated tray temperature icon remains separate.
 - The tray context menu provides `Show/Hide` to toggle the temperature history window.
+- The tray menu uses a fixed `Show/Hide` label for the history window toggle.
+  The label does not change based on whether the window is currently visible.
+  This is intentional minimalism; dynamic Show/Hide captions are out of scope.
 - A left double-click on the tray icon opens and activates the temperature history window.
 
 ### Temperature history chart refresh timing
