@@ -258,6 +258,24 @@ namespace BlackIceGPUTemp.Tests
         }
 
         [Fact]
+        public void GetSnapshot_WithOutParameter_ReturnsCurrentClockTimeEvenAfterMinutesSinceLastSample()
+        {
+            var clock = new FakeClock();
+            var buffer = new TemperatureHistoryBuffer(clock);
+
+            clock.Advance(TimeSpan.FromMinutes(10));
+            buffer.Add(new TemperatureReading(50.0, "GPU", DateTimeOffset.UtcNow));
+
+            clock.Advance(TimeSpan.FromMinutes(5));
+            var snapshot = buffer.GetSnapshot(out var currentTimestamp);
+
+            Assert.Equal(TimeSpan.FromMinutes(15), currentTimestamp);
+            Assert.Single(snapshot);
+            Assert.Equal(50.0, snapshot[0].TemperatureCelsius);
+            Assert.Equal(TimeSpan.FromMinutes(10), snapshot[0].MonotonicTimestamp);
+        }
+
+        [Fact]
         public void Add_NullReading_ThrowsArgumentNullException()
         {
             var clock = new FakeClock();

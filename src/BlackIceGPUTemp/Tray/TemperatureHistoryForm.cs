@@ -123,7 +123,7 @@ namespace BlackIceGPUTemp.Tray
 
             _themeIconRect = GetThemeIconRectangle(dpi);
 
-            var snapshot = _historyBuffer.GetSnapshot();
+            var snapshot = _historyBuffer.GetSnapshot(out var now);
             if (snapshot.Count == 0)
             {
                 DrawEmptyState(graphics);
@@ -138,7 +138,6 @@ namespace BlackIceGPUTemp.Tray
                 return;
             }
 
-            var now = snapshot[snapshot.Count - 1].MonotonicTimestamp;
             var timeRange = TemperatureHistoryChartCalculator.CalculateVisibleTimeRange(snapshot, now);
             var visibleSamples = TemperatureHistoryChartCalculator.GetVisibleSamples(snapshot, now).ToList();
 

@@ -603,5 +603,29 @@ namespace BlackIceGPUTemp.Tests
             Assert.False(visible[1].TemperatureCelsius.HasValue);
             Assert.True(visible[2].TemperatureCelsius.HasValue);
         }
+
+        [Fact]
+        public void MapSampleToPoint_LastSampleOlderThanNow_MappedBeforeRightEdge()
+        {
+            var chartRect = new System.Drawing.Rectangle(100, 50, 600, 300);
+            var snapshot = new List<TemperatureHistorySample>
+            {
+                CreateSample(90, 50.0),
+                CreateSample(95, 60.0)
+            };
+            var now = TimeSpan.FromMinutes(100);
+            var timeRange = TemperatureHistoryChartCalculator.CalculateVisibleTimeRange(snapshot, now);
+            var cutoff = now - timeRange;
+            var minTemp = 50.0f;
+            var maxTemp = 60.0f;
+
+            var lastSample = CreateSample(95, 60.0);
+            var point = TemperatureHistoryChartCalculator.MapSampleToPoint(lastSample, chartRect, cutoff, timeRange, minTemp, maxTemp);
+
+            Assert.True(point.HasValue);
+            Assert.True(point.Value.X < chartRect.Right);
+            var expectedX = chartRect.Left + (float)((lastSample.MonotonicTimestamp - cutoff).TotalMinutes / timeRange.TotalMinutes * chartRect.Width);
+            Assert.Equal(expectedX, point.Value.X, 1);
+        }
     }
 }

@@ -42,14 +42,19 @@ namespace BlackIceGPUTemp.Monitoring.History
             }
         }
 
-        public IReadOnlyList<TemperatureHistorySample> GetSnapshot()
+        public IReadOnlyList<TemperatureHistorySample> GetSnapshot(out TimeSpan currentTimestamp)
         {
             lock (_lock)
             {
-                var timestamp = _clock.Elapsed;
-                RemoveExpiredSamples(timestamp);
+                currentTimestamp = _clock.Elapsed;
+                RemoveExpiredSamples(currentTimestamp);
                 return new ReadOnlyCollection<TemperatureHistorySample>(new List<TemperatureHistorySample>(_samples));
             }
+        }
+
+        public IReadOnlyList<TemperatureHistorySample> GetSnapshot()
+        {
+            return GetSnapshot(out _);
         }
 
         private void RemoveExpiredSamples(TimeSpan currentTime)
