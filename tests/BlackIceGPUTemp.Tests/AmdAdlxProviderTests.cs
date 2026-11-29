@@ -467,6 +467,44 @@ namespace BlackIceGPUTemp.Tests
             }
         }
 
+        private class FreeLibraryCallCounter
+        {
+            public int Count { get; set; }
+        }
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private static FreeLibraryCallCounter CreateAdlxNativeForFinalizerTest(bool isInitialized, Func<IntPtr, bool> freeLibraryOverride)
+        {
+            var counter = new FreeLibraryCallCounter();
+            var native = new AdlxNative(
+                new IntPtr(0x1234),
+                h =>
+                {
+                    counter.Count++;
+                    return freeLibraryOverride(h);
+                },
+                isInitialized);
+            // Do not return native - let it become eligible for finalization
+            GC.KeepAlive(native);
+            return counter;
+        }
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private static FreeLibraryCallCounter CreateDisposedAdlxNative()
+        {
+            var counter = new FreeLibraryCallCounter();
+            var native = new AdlxNative(
+                new IntPtr(0x1234),
+                h =>
+                {
+                    counter.Count++;
+                    return true;
+                },
+                false);
+            native.Dispose();
+            return counter;
+        }
+
         [Fact]
         public void Terminate_OrphanObjects_DisposesLibrary()
         {
@@ -633,44 +671,6 @@ namespace BlackIceGPUTemp.Tests
             Assert.False(fake.IsDisposed);
             Assert.Equal(0, fake2.InitializeCalls);
             Assert.Equal(1, factoryCallCount);
-        }
-
-        private class FreeLibraryCallCounter
-        {
-            public int Count { get; set; }
-        }
-
-        [MethodImpl(MethodImplOptions.NoInlining)]
-        private static FreeLibraryCallCounter CreateAdlxNativeForFinalizerTest(bool isInitialized, Func<IntPtr, bool> freeLibraryOverride)
-        {
-            var counter = new FreeLibraryCallCounter();
-            var native = new AdlxNative(
-                new IntPtr(0x1234),
-                h =>
-                {
-                    counter.Count++;
-                    return freeLibraryOverride(h);
-                },
-                isInitialized);
-            // Do not return native - let it become eligible for finalization
-            GC.KeepAlive(native);
-            return counter;
-        }
-
-        [MethodImpl(MethodImplOptions.NoInlining)]
-        private static FreeLibraryCallCounter CreateDisposedAdlxNative()
-        {
-            var counter = new FreeLibraryCallCounter();
-            var native = new AdlxNative(
-                new IntPtr(0x1234),
-                h =>
-                {
-                    counter.Count++;
-                    return true;
-                },
-                false);
-            native.Dispose();
-            return counter;
         }
 
         [Fact]
