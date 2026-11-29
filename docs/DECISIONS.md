@@ -118,6 +118,15 @@ Reconsider this decision only if real-world usage shows sustained log growth or 
 
 The tray menu allows users to change the temperature text color using the standard Windows color dialog. Only the text color is configurable; the icon background remains transparent. The selected color is persisted in `%LocalAppData%\BlackIceGPUTemp\settings.json` using the `IconTextColor` field (`#RRGGBB`). White is used when the setting is missing or invalid. Settings errors must not prevent application startup or terminate the application.
 
+### Fixed Tray Temperature Icon Size
+
+The dynamically generated tray temperature icon uses a fixed
+16x16 pixel bitmap size, independent of monitor DPI.
+
+DPI-dependent icon scaling is intentionally not implemented.
+Keep the rendering dimensions fixed unless a concrete compatibility
+or usability issue justifies revisiting this decision.
+
 ## 5. Temperature History Window
 
 - History is kept in memory, with a 100-minute retention period.
@@ -138,12 +147,3 @@ The tray menu allows users to change the temperature text color using the standa
 The temperature history chart is invalidated on the monitoring timer tick before the next GPU read starts. As a result, the chart may display the history buffer state from the previous monitoring cycle, introducing up to approximately one monitoring interval of visual delay.
 
 This is intentional and accepted. The one-tick delay is negligible for temperature history visualization and avoids additional UI-dispatch coordination between the monitoring read cycle and the history form. No additional timer or GPU read is introduced.
-
-### Fixed Tray Temperature Icon Size
-
-The dynamically generated tray temperature icon uses a fixed
-16x16 pixel bitmap size, independent of monitor DPI.
-
-DPI-dependent icon scaling is intentionally not implemented.
-Keep the rendering dimensions fixed unless a concrete compatibility
-or usability issue justifies revisiting this decision.
