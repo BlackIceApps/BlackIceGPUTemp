@@ -503,6 +503,6 @@ namespace BlackIceGPUTemp.Tests
                 false);
             native.Dispose();
             return counter;
-}
+        }
     }
 }
