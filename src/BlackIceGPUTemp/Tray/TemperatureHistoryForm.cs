@@ -15,7 +15,7 @@ namespace BlackIceGPUTemp.Tray
         private const int InitialHeight = 230;
 
         private const int MarginLeft = 8;
-        private const int MarginRight = 20;
+        private const int MarginRight = 44;
         private const int MarginTop = 20;
         private const int MarginBottom = 10;
 
