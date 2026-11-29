@@ -5,6 +5,7 @@ using System.Drawing.Drawing2D;
 using System.Linq;
 using System.Windows.Forms;
 using BlackIceGPUTemp.Monitoring.History;
+using BlackIceGPUTemp.Settings;
 
 namespace BlackIceGPUTemp.Tray
 {
@@ -33,6 +34,8 @@ namespace BlackIceGPUTemp.Tray
 
         private readonly TemperatureHistoryBuffer _historyBuffer;
         private bool _allowClose = false;
+        private TemperatureHistoryTheme _theme = TemperatureHistoryTheme.Light;
+        private ThemePalette _palette;
 
         public TemperatureHistoryForm(TemperatureHistoryBuffer historyBuffer)
         {
@@ -47,6 +50,29 @@ namespace BlackIceGPUTemp.Tray
             MaximizeBox = true;
             MinimizeBox = true;
             DoubleBuffered = true;
+
+            _palette = ThemePalette.GetDefault(_theme);
+            ApplyFormBackground();
+        }
+
+        public TemperatureHistoryTheme Theme
+        {
+            get => _theme;
+            set
+            {
+                if (_theme != value)
+                {
+                    _theme = value;
+                    _palette = ThemePalette.GetDefault(_theme);
+                    ApplyFormBackground();
+                    Invalidate();
+                }
+            }
+        }
+
+        private void ApplyFormBackground()
+        {
+            BackColor = _palette.FormBackground;
         }
 
         protected override void OnPaint(PaintEventArgs e)
@@ -125,7 +151,7 @@ namespace BlackIceGPUTemp.Tray
         private void DrawEmptyState(Graphics graphics)
         {
             using (var font = new Font(FontFamily.GenericSansSerif, 12, FontStyle.Regular))
-            using (var brush = new SolidBrush(Color.Gray))
+            using (var brush = new SolidBrush(_palette.EmptyStateText))
             {
                 var text = "No temperature data available";
                 var textSize = graphics.MeasureString(text, font);
@@ -137,7 +163,7 @@ namespace BlackIceGPUTemp.Tray
 
         private void DrawBackground(Graphics graphics, Rectangle chartRect)
         {
-            using (var brush = new SolidBrush(Color.White))
+            using (var brush = new SolidBrush(_palette.ChartAreaBackground))
             {
                 graphics.FillRectangle(brush, chartRect);
             }
@@ -146,7 +172,7 @@ namespace BlackIceGPUTemp.Tray
         private void DrawGridLines(Graphics graphics, Rectangle chartRect, float dpi)
         {
             float scaledGridPenWidth = TemperatureHistoryChartCalculator.ScaleForDpi(GridPenWidth, dpi);
-            using (var pen = new Pen(Color.LightGray, scaledGridPenWidth))
+            using (var pen = new Pen(_palette.GridLines, scaledGridPenWidth))
             {
                 for (int i = 1; i < GridLineCount; i++)
                 {
@@ -170,9 +196,9 @@ namespace BlackIceGPUTemp.Tray
             int scaledXAxisLabelOffset = TemperatureHistoryChartCalculator.ScaleForDpi(XAxisLabelOffset, dpi);
             int scaledYAxisLabelWidth = TemperatureHistoryChartCalculator.ScaleForDpi(YAxisLabelWidth, dpi);
 
-            using (var pen = new Pen(Color.Black, scaledAxisPenWidth))
+            using (var pen = new Pen(_palette.AxesAndText, scaledAxisPenWidth))
             using (var font = new Font(FontFamily.GenericSansSerif, 8, FontStyle.Regular))
-            using (var brush = new SolidBrush(Color.Black))
+            using (var brush = new SolidBrush(_palette.AxesAndText))
             {
                 graphics.DrawLine(pen, chartRect.Left, chartRect.Top, chartRect.Left, chartRect.Bottom);
                 graphics.DrawLine(pen, chartRect.Left, chartRect.Bottom, chartRect.Right, chartRect.Bottom);
@@ -228,7 +254,7 @@ namespace BlackIceGPUTemp.Tray
             var cutoff = now - timeRange;
 
             float scaledTemperatureLinePenWidth = TemperatureHistoryChartCalculator.ScaleForDpi(TemperatureLinePenWidth, dpi);
-            using (var pen = new Pen(Color.Red, scaledTemperatureLinePenWidth))
+            using (var pen = new Pen(_palette.TemperatureLine, scaledTemperatureLinePenWidth))
             {
                 PointF? previousPoint = null;
 
@@ -256,6 +282,53 @@ namespace BlackIceGPUTemp.Tray
 
                     previousPoint = currentPoint;
                 }
+            }
+        }
+
+        private sealed class ThemePalette
+        {
+            public Color FormBackground { get; }
+            public Color ChartAreaBackground { get; }
+            public Color AxesAndText { get; }
+            public Color GridLines { get; }
+            public Color TemperatureLine { get; }
+            public Color EmptyStateText { get; }
+
+            private ThemePalette(
+                Color formBackground,
+                Color chartAreaBackground,
+                Color axesAndText,
+                Color gridLines,
+                Color temperatureLine,
+                Color emptyStateText)
+            {
+                FormBackground = formBackground;
+                ChartAreaBackground = chartAreaBackground;
+                AxesAndText = axesAndText;
+                GridLines = gridLines;
+                TemperatureLine = temperatureLine;
+                EmptyStateText = emptyStateText;
+            }
+
+            public static ThemePalette GetDefault(TemperatureHistoryTheme theme)
+            {
+                return theme switch
+                {
+                    TemperatureHistoryTheme.Dark => new ThemePalette(
+                        ColorTranslator.FromHtml("#1E1E1E"),
+                        ColorTranslator.FromHtml("#252526"),
+                        ColorTranslator.FromHtml("#D4D4D4"),
+                        ColorTranslator.FromHtml("#414141"),
+                        ColorTranslator.FromHtml("#FF7777"),
+                        ColorTranslator.FromHtml("#D4D4D4")),
+                    _ => new ThemePalette(
+                        SystemColors.Window,
+                        Color.White,
+                        Color.Black,
+                        Color.LightGray,
+                        Color.Red,
+                        Color.Gray)
+                };
             }
         }
     }
