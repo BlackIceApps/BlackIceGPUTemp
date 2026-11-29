@@ -11,7 +11,6 @@ namespace BlackIceGPUTemp.Tray
     internal static class TrayIconRenderer
     {
         private const int IconBaseSize = 16;
-        private const int BaseDpi = 96;
         private const float SegoeUiFontSize = 12f;
         private const float TahomaFontSize = 11f;
         private const float DefaultFontSize = 12f;
@@ -31,17 +30,8 @@ namespace BlackIceGPUTemp.Tray
 
         internal static Icon? CreateTemperatureIcon(string text, Color textColor)
         {
-            float dpiX, dpiY;
-            using (var bmp = new Bitmap(1, 1, System.Drawing.Imaging.PixelFormat.Format32bppArgb))
-            {
-                dpiX = bmp.HorizontalResolution;
-                dpiY = bmp.VerticalResolution;
-            }
-
-            int width = (int)Math.Round(IconBaseSize * dpiX / BaseDpi);
-            int height = (int)Math.Round(IconBaseSize * dpiY / BaseDpi);
-            width = width < IconBaseSize ? IconBaseSize : width;
-            height = height < IconBaseSize ? IconBaseSize : height;
+            int width = IconBaseSize;
+            int height = IconBaseSize;
 
             var fontFamily = SystemFonts.MessageBoxFont.FontFamily;
 
@@ -52,7 +42,7 @@ namespace BlackIceGPUTemp.Tray
                 _ => DefaultFontSize
             };
 
-            float fontSize = baseSize * width / IconBaseSize * FontSizeMultiplier;
+            float fontSize = baseSize * FontSizeMultiplier;
 
             var bitmap = new Bitmap(width, height, System.Drawing.Imaging.PixelFormat.Format32bppArgb);
             IntPtr hIcon = IntPtr.Zero;
