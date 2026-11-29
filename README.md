@@ -133,7 +133,7 @@ docs/DECISIONS.md             Design decisions and license notes
 diagnostics/                  Diagnostic console utility (not part of the production EXE)
 ```
 
-The production project targets `net48`, `PlatformTarget=x64`, Windows Forms (`NotifyIcon`), nullable reference types, and treats warnings as errors.
+The production project targets `net48`, `PlatformTarget=x64`, and Windows Forms. It includes the system tray application (`NotifyIcon`) and the temperature history window (`Form`), uses nullable reference types, and treats warnings as errors.
 
 ## Architecture (short)
 
