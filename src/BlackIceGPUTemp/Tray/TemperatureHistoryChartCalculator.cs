@@ -43,21 +43,38 @@ namespace BlackIceGPUTemp.Tray
             }
 
             var range = maxTemp.Value - minTemp.Value;
-            if (range < MinTemperatureRange)
+            const double BaselineMinTemp = 40.0;
+            const double PaddingFactor = 0.1;
+
+            double finalMinTemp;
+            double finalMaxTemp;
+
+            if (minTemp.Value >= BaselineMinTemp)
             {
-                var center = (maxTemp.Value + minTemp.Value) / 2.0;
-                var halfRange = MinTemperatureRange / 2.0;
-                minTemp = center - halfRange;
-                maxTemp = center + halfRange;
+                finalMinTemp = BaselineMinTemp;
+                finalMaxTemp = maxTemp.Value + (range > 0 ? range * PaddingFactor : 0);
+                
+                if (finalMaxTemp - finalMinTemp < MinTemperatureRange)
+                {
+                    finalMaxTemp = finalMinTemp + MinTemperatureRange;
+                }
             }
             else
             {
-                var padding = range * 0.1;
-                minTemp -= padding;
-                maxTemp += padding;
+                finalMinTemp = minTemp.Value - (range > 0 ? range * PaddingFactor : 0);
+                finalMaxTemp = maxTemp.Value + (range > 0 ? range * PaddingFactor : 0);
+
+                var finalRange = finalMaxTemp - finalMinTemp;
+                if (finalRange < MinTemperatureRange)
+                {
+                    var center = (finalMaxTemp + finalMinTemp) / 2.0;
+                    var halfRange = MinTemperatureRange / 2.0;
+                    finalMinTemp = center - halfRange;
+                    finalMaxTemp = center + halfRange;
+                }
             }
 
-            return ((float)minTemp.Value, (float)maxTemp.Value);
+            return ((float)finalMinTemp, (float)finalMaxTemp);
         }
 
         public static PointF? MapSampleToPoint(
