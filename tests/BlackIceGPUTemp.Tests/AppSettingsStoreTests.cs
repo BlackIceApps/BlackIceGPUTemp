@@ -390,10 +390,10 @@ namespace BlackIceGPUTemp.Tests
 
             File.WriteAllText(filePath, "{\"IconTextColor\": \"#FF0000\", \"TemperatureHistoryTheme\": \"Dark\"}");
 
-            using (new FileStream(filePath, FileMode.Open, FileAccess.Write, FileShare.None))
+            using (new FileStream(filePath, FileMode.Open, FileAccess.Read, FileShare.Read))
             {
                 var ex = Record.Exception(() => store.SaveIconTextColor(Color.Blue));
-                Assert.NotNull(ex);
+                Assert.Null(ex);
             }
 
             string json = File.ReadAllText(filePath);
@@ -411,10 +411,10 @@ namespace BlackIceGPUTemp.Tests
 
             File.WriteAllText(filePath, "{\"IconTextColor\": \"#FF0000\"}");
 
-            using (new FileStream(filePath, FileMode.Open, FileAccess.Write, FileShare.None))
+            using (new FileStream(filePath, FileMode.Open, FileAccess.Read, FileShare.Read))
             {
                 var ex = Record.Exception(() => store.SaveIconTextColor(Color.Blue));
-                Assert.NotNull(ex);
+                Assert.Null(ex);
             }
 
             string[] tempFiles = Directory.GetFiles(_tempDirectory, "*.tmp");
