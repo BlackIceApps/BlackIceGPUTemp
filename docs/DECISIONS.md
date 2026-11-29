@@ -117,3 +117,13 @@ Reconsider this decision only if real-world usage shows sustained log growth or 
 ### Configurable Tray Icon Text Color
 
 The tray menu allows users to change the temperature text color using the standard Windows color dialog. Only the text color is configurable; the icon background remains transparent. The selected color is persisted in `%LocalAppData%\BlackIceGPUTemp\settings.json` using the `IconTextColor` field (`#RRGGBB`). White is used when the setting is missing or invalid. Settings errors must not prevent application startup or terminate the application.
+
+## 5. Temperature History Window
+
+- History is kept in memory, with a 100-minute retention period.
+- History is not persisted across application restarts.
+- Samples are recorded through the existing monitoring cycle; no separate GPU polling timer is introduced for the chart.
+- Missing/failed readings create gaps in the plotted line.
+- The history window is hidden rather than destroyed when the user closes it; it is disposed during application shutdown.
+- The window supports Light and Dark themes, and the selected theme is persisted in the existing settings file.
+- The application icon is embedded in the executable and reused by the history window. The dynamically generated tray temperature icon remains separate.

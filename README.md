@@ -9,7 +9,11 @@ Temperature is read through **AMD ADLX** (`amdadlx64.dll`) as **GPU Edge** tempe
 - Temperature displayed on the tray icon (monitoring scheduled approximately once per second)
 - Tooltip with device name and status
 - Configurable temperature text color in the system tray icon, with the selected color persisted between application restarts
-- Context menu: **Exit**, **Text color...** and **Retry** when initialization failed
+- Context menu: **Exit**, **Text color...**, **Show/Hide** (toggles the temperature history window), and **Retry** when initialization failed
+- Left double-click on the tray icon opens and activates the temperature history window
+- Temperature history window showing GPU temperature chart with up to 100 minutes of in-memory history
+- Light and Dark themes for the history chart, persisted between application launches
+- Custom application icon embedded in the executable (used by the history window; the tray temperature icon remains dynamically generated)
 - Single instance per Windows user session
 - No installer, no elevation required for normal ADLX temperature reading
 - Modular GPU provider architecture (V1 ships AMD ADLX only)
@@ -37,9 +41,20 @@ Run `BlackIceGPUTemp.exe` — no installation required.
 2. A tray icon appears (temperature in °C, or `--` while starting / on failure).
 3. Hover the icon for device name and status.
 4. Right-click the icon:
+   - **Show/Hide** — toggles the temperature history window
    - **Retry** — only when GPU monitoring failed to initialize (same flow as startup)
    - **Text color...** — opens a color picker that lets you change the temperature text color. The change is applied immediately and saved for subsequent application launches. The icon background remains transparent
    - **Exit** — quit the application
+5. Left double-click the tray icon to open and activate the temperature history window.
+
+### Temperature History Window
+
+- The history chart displays GPU temperature samples collected by the existing monitoring cycle (approximately once per second).
+- The in-memory history buffer retains up to 100 minutes of samples. History is not persisted to disk and is lost when the application exits.
+- Failed or unavailable readings are represented as gaps in the chart rather than connecting the surrounding samples.
+- The chart supports Light and Dark themes. The theme is switched using the sun/moon button in the history window and the selection is persisted between application launches.
+- Closing the history window with the window close button hides it; it does not exit the application. The window can be reopened via **Show/Hide** in the tray menu or by double-clicking the tray icon.
+- The application has a custom icon embedded in the executable and used by the history window. The tray temperature icon is dynamically generated and is a separate mechanism.
 
 If another instance is already running in the same user session, a new launch **exits silently** (no second tray icon, no notification).
 
