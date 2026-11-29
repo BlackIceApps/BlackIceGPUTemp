@@ -32,8 +32,10 @@ namespace BlackIceGPUTemp.Tray
         private const float GridPenWidth = 1f;
         private const float TemperatureLinePenWidth = 1f;
 
-        private const int ThemeIconSize = 24;
         private const int ThemeIconMargin = 8;
+
+        private const int ThemeButtonSize = 28;
+        private const int ThemeButtonCornerRadius = 5;
 
         private readonly TemperatureHistoryBuffer _historyBuffer;
         private bool _allowClose = false;
@@ -172,13 +174,13 @@ namespace BlackIceGPUTemp.Tray
 
         private Rectangle GetThemeIconRectangle(float dpi)
         {
-            int scaledIconSize = TemperatureHistoryChartCalculator.ScaleForDpi(ThemeIconSize, dpi);
+            int scaledButtonSize = TemperatureHistoryChartCalculator.ScaleForDpi(ThemeButtonSize, dpi);
             int scaledMargin = TemperatureHistoryChartCalculator.ScaleForDpi(ThemeIconMargin, dpi);
 
-            int x = ClientSize.Width - scaledMargin - scaledIconSize;
+            int x = ClientSize.Width - scaledMargin - scaledButtonSize;
             int y = scaledMargin;
 
-            return new Rectangle(x, y, scaledIconSize, scaledIconSize);
+            return new Rectangle(x, y, scaledButtonSize, scaledButtonSize);
         }
 
         private void DrawThemeIcon(Graphics graphics, float dpi)
@@ -186,13 +188,48 @@ namespace BlackIceGPUTemp.Tray
             string iconText = _theme == TemperatureHistoryTheme.Light ? "☀" : "☽";
 
             const int ThemeIconFontSize = 12;
+            int scaledCornerRadius = TemperatureHistoryChartCalculator.ScaleForDpi(ThemeButtonCornerRadius, dpi);
+
             using (var font = new Font("Segoe UI Symbol", ThemeIconFontSize, FontStyle.Regular, GraphicsUnit.Point))
-            using (var brush = new SolidBrush(_palette.AxesAndText))
             {
-                var textSize = graphics.MeasureString(iconText, font);
-                float x = _themeIconRect.Left + (_themeIconRect.Width - textSize.Width) / 2;
-                float y = _themeIconRect.Top + (_themeIconRect.Height - textSize.Height) / 2;
-                graphics.DrawString(iconText, font, brush, x, y);
+                Color buttonBackColor;
+                Color buttonBorderColor;
+                Color textColor = _palette.AxesAndText;
+
+                if (_theme == TemperatureHistoryTheme.Light)
+                {
+                    buttonBackColor = Color.FromArgb(240, 240, 240);
+                    buttonBorderColor = Color.FromArgb(180, 180, 180);
+                }
+                else
+                {
+                    buttonBackColor = Color.FromArgb(60, 60, 60);
+                    buttonBorderColor = Color.FromArgb(100, 100, 100);
+                }
+
+                using (var backBrush = new SolidBrush(buttonBackColor))
+                using (var borderPen = new Pen(buttonBorderColor, TemperatureHistoryChartCalculator.ScaleForDpi(1f, dpi)))
+                using (var textBrush = new SolidBrush(textColor))
+                using (var path = new GraphicsPath())
+                {
+                    float radius = scaledCornerRadius;
+                    float diameter = radius * 2;
+                    RectangleF rect = _themeIconRect;
+
+                    path.AddArc(rect.X, rect.Y, diameter, diameter, 180, 90);
+                    path.AddArc(rect.Right - diameter, rect.Y, diameter, diameter, 270, 90);
+                    path.AddArc(rect.Right - diameter, rect.Bottom - diameter, diameter, diameter, 0, 90);
+                    path.AddArc(rect.X, rect.Bottom - diameter, diameter, diameter, 90, 90);
+                    path.CloseFigure();
+
+                    graphics.FillPath(backBrush, path);
+                    graphics.DrawPath(borderPen, path);
+
+                    var textSize = graphics.MeasureString(iconText, font);
+                    float x = _themeIconRect.Left + (_themeIconRect.Width - textSize.Width) / 2;
+                    float y = _themeIconRect.Top + (_themeIconRect.Height - textSize.Height) / 2;
+                    graphics.DrawString(iconText, font, textBrush, x, y);
+                }
             }
         }
 
