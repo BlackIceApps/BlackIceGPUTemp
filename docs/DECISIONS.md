@@ -129,3 +129,9 @@ The tray menu allows users to change the temperature text color using the standa
 - The application icon is embedded in the executable and reused by the history window. The dynamically generated tray temperature icon remains separate.
 - The tray context menu provides `Show/Hide` to toggle the temperature history window.
 - A left double-click on the tray icon opens and activates the temperature history window.
+
+### Temperature history chart refresh timing
+
+The temperature history chart is invalidated on the monitoring timer tick before the next GPU read starts. As a result, the chart may display the history buffer state from the previous monitoring cycle, introducing up to approximately one monitoring interval of visual delay.
+
+This is intentional and accepted. The one-tick delay is negligible for temperature history visualization and avoids additional UI-dispatch coordination between the monitoring read cycle and the history form. No additional timer or GPU read is introduced.
