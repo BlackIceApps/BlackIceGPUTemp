@@ -32,7 +32,6 @@ namespace BlackIceGPUTemp.Tray
         private const float GridPenWidth = 1f;
         private const float TemperatureLinePenWidth = 1f;
 
-        private const int ThemeIconSize = 24;
         private const int ThemeIconMargin = 8;
 
         private const int ThemeButtonSize = 28;
@@ -209,10 +208,10 @@ namespace BlackIceGPUTemp.Tray
                 }
 
                 using (var backBrush = new SolidBrush(buttonBackColor))
-                using (var borderPen = new Pen(buttonBorderColor, 1f))
+                using (var borderPen = new Pen(buttonBorderColor, TemperatureHistoryChartCalculator.ScaleForDpi(1f, dpi)))
                 using (var textBrush = new SolidBrush(textColor))
+                using (var path = new GraphicsPath())
                 {
-                    var path = new GraphicsPath();
                     float radius = scaledCornerRadius;
                     float diameter = radius * 2;
                     RectangleF rect = _themeIconRect;
