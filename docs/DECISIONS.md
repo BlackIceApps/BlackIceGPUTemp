@@ -3,7 +3,7 @@
 ## 0. Technical Context & Decisions
 
 - **Target Framework:** `net48` (.NET Framework 4.8), `PlatformTarget = x64`, `Prefer32Bit = false`.
-- **UI:** Windows Forms (`NotifyIcon`), WinExe (no console).
+- **UI:** Windows Forms, including the system tray application (`NotifyIcon`) and the temperature history window (`Form`); WinExe (no console).
 - **Architecture:** Zero dependencies in production app (`BlackIceGPUTemp.exe` is a single portable executable). Modular GPU provider architecture isolating native interop (`Native/`) behind robust abstractions (`IGpuProvider`, `IGpuDevice`).
 
 ## 1. AMD Libraries & Licensing Sources
