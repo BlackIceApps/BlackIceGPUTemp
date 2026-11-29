@@ -114,12 +114,14 @@ namespace BlackIceGPUTemp.Settings
                         return TemperatureHistoryTheme.Light;
                     }
 
-                    if (Enum.TryParse<TemperatureHistoryTheme>(data.TemperatureHistoryTheme, true, out TemperatureHistoryTheme parsed))
+                    string themeValue = data.TemperatureHistoryTheme.Trim();
+                    if (string.Equals(themeValue, "Light", StringComparison.OrdinalIgnoreCase))
                     {
-                        if (Enum.IsDefined(typeof(TemperatureHistoryTheme), parsed))
-                        {
-                            return parsed;
-                        }
+                        return TemperatureHistoryTheme.Light;
+                    }
+                    if (string.Equals(themeValue, "Dark", StringComparison.OrdinalIgnoreCase))
+                    {
+                        return TemperatureHistoryTheme.Dark;
                     }
 
                     Logger.LogWarn($"Invalid TemperatureHistoryTheme value: {data.TemperatureHistoryTheme}");

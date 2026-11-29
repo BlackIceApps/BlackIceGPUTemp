@@ -283,6 +283,28 @@ namespace BlackIceGPUTemp.Tests
         }
 
         [Fact]
+        public void LoadTemperatureHistoryTheme_NumericValueMatchingDefinedEnum_ReturnsLight()
+        {
+            File.WriteAllText(GetSettingsFilePath(), "{\"IconTextColor\": \"#FF0000\", \"TemperatureHistoryTheme\": \"1\"}");
+            var store = CreateStore();
+
+            var result = store.LoadTemperatureHistoryTheme();
+
+            Assert.Equal(TemperatureHistoryTheme.Light, result);
+        }
+
+        [Fact]
+        public void LoadTemperatureHistoryTheme_ZeroNumericValue_ReturnsLight()
+        {
+            File.WriteAllText(GetSettingsFilePath(), "{\"IconTextColor\": \"#FF0000\", \"TemperatureHistoryTheme\": \"0\"}");
+            var store = CreateStore();
+
+            var result = store.LoadTemperatureHistoryTheme();
+
+            Assert.Equal(TemperatureHistoryTheme.Light, result);
+        }
+
+        [Fact]
         public void SaveTemperatureHistoryTheme_CreatesSettingsFileWhenMissing()
         {
             var store = CreateStore();
