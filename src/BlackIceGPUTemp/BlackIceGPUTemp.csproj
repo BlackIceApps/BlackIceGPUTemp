@@ -16,11 +16,18 @@
     <AssemblyName>BlackIceGPUTemp</AssemblyName>
     <RootNamespace>BlackIceGPUTemp</RootNamespace>
     <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>Assets\BlackIceGPUTempIcon.ico</ApplicationIcon>
   </PropertyGroup>
 
   <ItemGroup>
     <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleTo">
       <_Parameter1>BlackIceGPUTemp.Tests</_Parameter1>
     </AssemblyAttribute>
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="Assets\BlackIceGPUTempIcon.ico">
+      <LogicalName>BlackIceGPUTemp.BlackIceGPUTempIcon.ico</LogicalName>
+    </EmbeddedResource>
   </ItemGroup>
 </Project>
