@@ -582,6 +582,73 @@ namespace BlackIceGPUTemp.Tests
         }
 
         [Fact]
+        public void GetGpuList_NonZeroResult_IsPropagated()
+        {
+            var native = CreateTestNative(true);
+
+            IntPtr gpuListVtable = Marshal.AllocHGlobal(10 * IntPtr.Size);
+            _allocatedHandles.Add(gpuListVtable);
+
+            IntPtr gpuListInstance = Marshal.AllocHGlobal(IntPtr.Size);
+            _allocatedHandles.Add(gpuListInstance);
+            Marshal.WriteIntPtr(gpuListInstance, gpuListVtable);
+
+            bool called = false;
+            IntPtr capturedThis = IntPtr.Zero;
+            IntPtr capturedOut = IntPtr.Zero;
+            int expectedError = 0x1234;
+
+            GetGPUsDelegate testDelegate = (IntPtr pThis, out IntPtr ppGPUList) =>
+            {
+                called = true;
+                capturedThis = pThis;
+                ppGPUList = IntPtr.Zero;
+                capturedOut = ppGPUList;
+                return expectedError;
+            };
+            _keptDelegates.Add(testDelegate);
+            IntPtr delegatePtr = Marshal.GetFunctionPointerForDelegate(testDelegate);
+            Marshal.WriteIntPtr(gpuListVtable, 1 * IntPtr.Size, delegatePtr);
+
+            int result = native.GetGpuList(gpuListInstance, out IntPtr outGpuList);
+
+            Assert.True(called);
+            Assert.Equal(gpuListInstance, capturedThis);
+            Assert.Equal(IntPtr.Zero, capturedOut);
+            Assert.Equal(IntPtr.Zero, outGpuList);
+            Assert.Equal(expectedError, result);
+        }
+
+        [Fact]
+        public void Terminate_NonZeroResult_IsPropagated_AndKeepsInitializedState()
+        {
+            int callCount = 0;
+            var native = CreateTestNative(true, () =>
+            {
+                callCount++;
+                return callCount == 1 ? 0x1234 : 0;
+            });
+
+            int firstResult = native.Terminate();
+            Assert.Equal(0x1234, firstResult);
+
+            int secondResult = native.Terminate();
+            Assert.Equal(0, secondResult);
+        }
+
+        [Fact]
+        public void Terminate_OrphanObjectsResult_ClearsInitializedState()
+        {
+            var native = CreateTestNative(true, () => 0xB);
+
+            int result = native.Terminate();
+            Assert.Equal(0xB, result);
+
+            var ex = Assert.Throws<InvalidOperationException>(() => native.Terminate());
+            Assert.Contains("not initialized", ex.Message);
+        }
+
+        [Fact]
         public void GetVtableDelegate_ZeroInstancePointer_ThrowsArgumentException()
         {
             var native = CreateTestNative(true);
