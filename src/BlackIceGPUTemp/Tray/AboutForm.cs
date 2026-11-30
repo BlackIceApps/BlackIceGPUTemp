@@ -133,18 +133,24 @@ namespace BlackIceGPUTemp.Tray
             Color backColor;
             Color textColor;
             Color linkColor;
+            Color activeLinkColor;
+            Color visitedLinkColor;
 
             if (_theme == TemperatureHistoryTheme.Dark)
             {
                 backColor = ColorTranslator.FromHtml("#1E1E1E");
                 textColor = ColorTranslator.FromHtml("#D4D4D4");
                 linkColor = ColorTranslator.FromHtml("#9CDCFE");
+                activeLinkColor = Color.White;
+                visitedLinkColor = ColorTranslator.FromHtml("#B39DDB");
             }
             else
             {
                 backColor = SystemColors.Window;
                 textColor = SystemColors.WindowText;
                 linkColor = SystemColors.HotTrack;
+                activeLinkColor = SystemColors.HotTrack;
+                visitedLinkColor = SystemColors.HotTrack;
             }
 
             BackColor = backColor;
@@ -152,11 +158,11 @@ namespace BlackIceGPUTemp.Tray
 
             foreach (Control control in Controls)
             {
-                ApplyThemeToControl(control, backColor, textColor, linkColor);
+                ApplyThemeToControl(control, backColor, textColor, linkColor, activeLinkColor, visitedLinkColor);
             }
         }
 
-        private void ApplyThemeToControl(Control control, Color backColor, Color textColor, Color linkColor)
+        private void ApplyThemeToControl(Control control, Color backColor, Color textColor, Color linkColor, Color activeLinkColor, Color visitedLinkColor)
         {
             if (control is Label label)
             {
@@ -167,15 +173,15 @@ namespace BlackIceGPUTemp.Tray
             {
                 linkLabel.BackColor = backColor;
                 linkLabel.LinkColor = linkColor;
-                linkLabel.ActiveLinkColor = linkColor;
-                linkLabel.VisitedLinkColor = linkColor;
+                linkLabel.ActiveLinkColor = activeLinkColor;
+                linkLabel.VisitedLinkColor = visitedLinkColor;
             }
             else if (control is TableLayoutPanel panel)
             {
                 panel.BackColor = backColor;
                 foreach (Control child in panel.Controls)
                 {
-                    ApplyThemeToControl(child, backColor, textColor, linkColor);
+                    ApplyThemeToControl(child, backColor, textColor, linkColor, activeLinkColor, visitedLinkColor);
                 }
             }
             else
@@ -184,7 +190,7 @@ namespace BlackIceGPUTemp.Tray
                 control.ForeColor = textColor;
                 foreach (Control child in control.Controls)
                 {
-                    ApplyThemeToControl(child, backColor, textColor, linkColor);
+                    ApplyThemeToControl(child, backColor, textColor, linkColor, activeLinkColor, visitedLinkColor);
                 }
             }
         }
