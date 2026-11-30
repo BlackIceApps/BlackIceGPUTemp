@@ -76,10 +76,17 @@ namespace BlackIceGPUTemp.Settings
 
         public void SaveIconTextColor(Color color)
         {
-            UpdateSettings(data =>
+            try
             {
-                data.IconTextColor = ColorToHex(color);
-            });
+                UpdateSettings(data =>
+                {
+                    data.IconTextColor = ColorToHex(color);
+                });
+            }
+            catch (Exception)
+            {
+                // UpdateSettings already logs the error; do not rethrow
+            }
         }
 
         public TemperatureHistoryTheme LoadTemperatureHistoryTheme()
@@ -135,15 +142,22 @@ namespace BlackIceGPUTemp.Settings
 
         public void SaveTemperatureHistoryTheme(TemperatureHistoryTheme theme)
         {
-            UpdateSettings(data =>
+            try
             {
-                if (!Enum.IsDefined(typeof(TemperatureHistoryTheme), theme))
+                UpdateSettings(data =>
                 {
-                    theme = TemperatureHistoryTheme.Light;
-                }
+                    if (!Enum.IsDefined(typeof(TemperatureHistoryTheme), theme))
+                    {
+                        theme = TemperatureHistoryTheme.Light;
+                    }
 
-                data.TemperatureHistoryTheme = theme.ToString();
-            });
+                    data.TemperatureHistoryTheme = theme.ToString();
+                });
+            }
+            catch (Exception)
+            {
+                // UpdateSettings already logs the error; do not rethrow
+            }
         }
 
         public bool LoadStartMinimized()
