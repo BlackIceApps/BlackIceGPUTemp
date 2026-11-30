@@ -182,7 +182,7 @@ public sealed class AdlxNative : IAdlxNative, IDisposable
 
     public int Terminate()
     {
-            if (_disposed)
+        if (_disposed)
         {
             throw new ObjectDisposedException(nameof(AdlxNative));
         }
