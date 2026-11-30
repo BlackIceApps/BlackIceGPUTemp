@@ -64,7 +64,7 @@ namespace BlackIceGPUTemp.Tray
                 RowCount = 2,
                 Margin = new Padding(0, 0, 0, 12)
             };
-            headerLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 64f));
+            headerLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 48f));
             headerLayout.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
             headerLayout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
             headerLayout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
@@ -73,7 +73,7 @@ namespace BlackIceGPUTemp.Tray
             {
                 Image = _iconBitmap,
                 SizeMode = PictureBoxSizeMode.Zoom,
-                Size = new Size(64, 64),
+                Size = new Size(48, 48),
                 Margin = new Padding(0, 0, 16, 0)
             };
             headerLayout.Controls.Add(iconBox, 0, 0);
