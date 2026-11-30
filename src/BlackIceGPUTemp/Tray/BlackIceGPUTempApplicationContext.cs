@@ -194,17 +194,7 @@ namespace BlackIceGPUTemp.Tray
         {
             if (token.IsCancellationRequested)
             {
-                if (initResult.ProviderLifecycle != null)
-                {
-                    try
-                    {
-                        initResult.ProviderLifecycle.Disconnect();
-                    }
-                    catch (Exception ex)
-                    {
-                        Logger.LogError("Error disconnecting provider after cancellation", ex);
-                    }
-                }
+                SafeDisconnect(initResult.ProviderLifecycle, "Error disconnecting provider after cancellation");
                 return Task.CompletedTask;
             }
 
@@ -247,17 +237,7 @@ namespace BlackIceGPUTemp.Tray
                 deviceId == null || string.IsNullOrWhiteSpace(deviceId) ||
                 deviceName == null || string.IsNullOrWhiteSpace(deviceName))
             {
-                if (providerLifecycle != null)
-                {
-                    try
-                    {
-                        providerLifecycle.Disconnect();
-                    }
-                    catch (Exception ex)
-                    {
-                        Logger.LogError("Error disconnecting provider after invalid initialization data", ex);
-                    }
-                }
+                SafeDisconnect(providerLifecycle, "Error disconnecting provider after invalid initialization data");
 
                 if (token.IsCancellationRequested || _shutdownState.IsDisposing)
                 {
@@ -270,17 +250,7 @@ namespace BlackIceGPUTemp.Tray
 
             if (token.IsCancellationRequested || _shutdownState.IsDisposing)
             {
-                if (providerLifecycle != null)
-                {
-                    try
-                    {
-                        providerLifecycle.Disconnect();
-                    }
-                    catch (Exception ex)
-                    {
-                        Logger.LogError("Error disconnecting provider after cancellation", ex);
-                    }
-                }
+                SafeDisconnect(providerLifecycle, "Error disconnecting provider after cancellation");
                 return;
             }
 
@@ -293,17 +263,7 @@ namespace BlackIceGPUTemp.Tray
             bool registered = _lifecycleOwner.TryRegister(providerLifecycle);
             if (!registered)
             {
-                if (providerLifecycle != null)
-                {
-                    try
-                    {
-                        providerLifecycle.Disconnect();
-                    }
-                    catch (Exception ex)
-                    {
-                        Logger.LogError("Error disconnecting provider during disposal race", ex);
-                    }
-                }
+                SafeDisconnect(providerLifecycle, "Error disconnecting provider during disposal race");
                 return;
             }
 
@@ -450,6 +410,23 @@ namespace BlackIceGPUTemp.Tray
                     text = text.Substring(0, 60) + "...";
                 }
                 _notifyIcon.Text = text;
+            }
+        }
+
+        private void SafeDisconnect(IGpuProviderLifecycle? providerLifecycle, string logMessage)
+        {
+            if (providerLifecycle == null)
+            {
+                return;
+            }
+
+            try
+            {
+                providerLifecycle.Disconnect();
+            }
+            catch (Exception ex)
+            {
+                Logger.LogError(logMessage, ex);
             }
         }
 
