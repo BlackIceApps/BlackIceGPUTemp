@@ -159,6 +159,33 @@ namespace BlackIceGPUTemp.Tests
             }
         }
 
+        private class DelayedSuccessFactory : IGpuMonitoringSessionFactory
+        {
+            private readonly ManualResetEventSlim _startSignal;
+            private readonly ManualResetEventSlim _proceedSignal;
+            private readonly GpuMonitoringInitializationResult _result;
+            public int CallCount { get; private set; }
+            public bool FactoryStarted { get; private set; }
+            public bool FactoryCompleted { get; private set; }
+
+            public DelayedSuccessFactory(ManualResetEventSlim startSignal, ManualResetEventSlim proceedSignal, GpuMonitoringInitializationResult result)
+            {
+                _startSignal = startSignal;
+                _proceedSignal = proceedSignal;
+                _result = result;
+            }
+
+            public GpuMonitoringInitializationResult Create(CancellationToken cancellationToken)
+            {
+                CallCount++;
+                FactoryStarted = true;
+                _startSignal.Set();
+                _proceedSignal.Wait(cancellationToken);
+                FactoryCompleted = true;
+                return _result;
+            }
+        }
+
         [Fact]
         public async Task FailureFollowedBySuccess_CallbackInvokedTwice_FactoryCalledTwice()
         {
@@ -442,6 +469,51 @@ namespace BlackIceGPUTemp.Tests
             Assert.True(thread.Join(TimeSpan.FromSeconds(5)), "Test thread did not finish within timeout");
 
             Assert.NotEqual(callerThreadId, factoryThreadId);
+        }
+
+        [Fact]
+        public async Task RetryRaceWithShutdown_CancellationAfterFactoryStart_DisconnectsLifecycle_SkipsCallback()
+        {
+            var startSignal = new ManualResetEventSlim(false);
+            var proceedSignal = new ManualResetEventSlim(false);
+            var lifecycle = new FakeLifecycle();
+            var fakeDevice = new FakeDevice("device-1", "Test GPU");
+            var monitorService = new HardwareMonitorService(fakeDevice);
+            var successResult = new GpuMonitoringInitializationResult(monitorService, "provider-1", "device-1", "Test GPU", lifecycle);
+            var factory = new DelayedSuccessFactory(startSignal, proceedSignal, successResult);
+            var coordinator = new GpuInitializationCoordinator(factory);
+            var cts = new CancellationTokenSource();
+            var callbackInvoked = false;
+
+            var initTask = coordinator.TryInitializeAsync(
+                cts.Token,
+                onAttemptStart: () => { },
+                onResult: (result, _) =>
+                {
+                    callbackInvoked = true;
+                    return Task.CompletedTask;
+                });
+
+            try
+            {
+                Assert.True(startSignal.Wait(TimeSpan.FromSeconds(5)), "Factory did not start within timeout");
+
+                cts.Cancel();
+
+                proceedSignal.Set();
+
+                await initTask;
+            }
+            finally
+            {
+                proceedSignal.Set();
+                startSignal.Dispose();
+                proceedSignal.Dispose();
+            }
+
+            Assert.Equal(1, factory.CallCount);
+            Assert.False(callbackInvoked);
+            Assert.Equal(1, lifecycle.DisconnectCallCount);
         }
 
         private class TestFactoryWithThreadCapture : IGpuMonitoringSessionFactory
