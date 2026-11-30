@@ -34,7 +34,7 @@ namespace BlackIceGPUTemp.Tray
             var assembly = Assembly.GetExecutingAssembly();
 
             string version = GetVersion(assembly);
-            string description = "GPU temperature monitoring for Windows";
+            string description = "GPU temperature monitoring app for Windows";
             string license = "Licensed under the MIT License";
 
             var layout = new TableLayoutPanel
