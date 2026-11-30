@@ -33,6 +33,7 @@ namespace BlackIceGPUTemp.Tray
         private readonly AppSettingsStore _iconTextColorStore;
         private readonly TemperatureHistoryForm _temperatureHistoryForm;
         private readonly TemperatureHistoryBuffer _historyBuffer;
+        private readonly WindowsStartupManager _startupManager;
         private bool _initializationFailed = false;
         private Color _iconTextColor = Color.White;
         private string _lastRenderedText = "--";
@@ -85,10 +86,24 @@ namespace BlackIceGPUTemp.Tray
                 ex => Logger.LogError("Monitoring display update failed", ex));
 
             _historyBuffer = new TemperatureHistoryBuffer(new StopwatchClock());
+            _startupManager = new WindowsStartupManager();
             _temperatureHistoryForm = new TemperatureHistoryForm(_historyBuffer);
             _temperatureHistoryForm.Theme = _iconTextColorStore.LoadTemperatureHistoryTheme();
             _temperatureHistoryForm.ThemeChanged += OnTemperatureHistoryThemeChanged;
             _temperatureHistoryForm.ExitRequested += (_, _) => ExitThread();
+            _temperatureHistoryForm.StartupToggleRequested += OnStartupToggleRequested;
+
+            bool startupEnabled;
+            try
+            {
+                startupEnabled = _startupManager.IsEnabled();
+            }
+            catch (Exception ex)
+            {
+                Logger.LogWarn("Failed to read startup state, defaulting to disabled", ex);
+                startupEnabled = false;
+            }
+            _temperatureHistoryForm.SetStartupChecked(startupEnabled);
 
             var initToken = _cancellationTokenSource.Token;
             _trayMenu = new TrayMenu(_uiDispatcher.Handle);
@@ -176,6 +191,37 @@ namespace BlackIceGPUTemp.Tray
         private void OnTemperatureHistoryThemeChanged(object? sender, EventArgs e)
         {
             _iconTextColorStore.SaveTemperatureHistoryTheme(_temperatureHistoryForm.Theme);
+        }
+
+        private void OnStartupToggleRequested(object? sender, bool enabled)
+        {
+            try
+            {
+                if (enabled)
+                {
+                    _startupManager.Enable();
+                }
+                else
+                {
+                    _startupManager.Disable();
+                }
+            }
+            catch (Exception ex)
+            {
+                Logger.LogError($"Failed to {(enabled ? "enable" : "disable")} startup", ex);
+                InvokeOnUiThreadSync(() =>
+                {
+                    if (!_shutdownState.IsDisposing)
+                    {
+                        _temperatureHistoryForm.SetStartupChecked(!enabled);
+                        MessageBox.Show(
+                            $"Failed to {(enabled ? "enable" : "disable")} autostart: {ex.Message}",
+                            "Black Ice GPU Temp",
+                            MessageBoxButtons.OK,
+                            MessageBoxIcon.Error);
+                    }
+                });
+            }
         }
 
         private void RetryInitialization()

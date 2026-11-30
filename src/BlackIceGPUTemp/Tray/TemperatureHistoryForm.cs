@@ -46,9 +46,11 @@ namespace BlackIceGPUTemp.Tray
         private ThemePalette _palette;
         private Rectangle _themeIconRect;
         private MenuStrip _menuStrip;
+        private ToolStripMenuItem _startupMenuItem;
 
         public event EventHandler? ThemeChanged;
         public event EventHandler? ExitRequested;
+        public event EventHandler<bool>? StartupToggleRequested;
 
         public TemperatureHistoryForm(TemperatureHistoryBuffer historyBuffer)
         {
@@ -82,7 +84,14 @@ namespace BlackIceGPUTemp.Tray
             fileMenu.DropDownItems.Add(exitItem);
 
             _menuStrip.Items.Add(fileMenu);
-            _menuStrip.Items.Add(new ToolStripMenuItem("Options"));
+
+            var optionsMenu = new ToolStripMenuItem("Options");
+            _startupMenuItem = new ToolStripMenuItem("Start with Windows");
+            _startupMenuItem.CheckOnClick = true;
+            _startupMenuItem.Click += (_, _) => StartupToggleRequested?.Invoke(this, _startupMenuItem.Checked);
+            optionsMenu.DropDownItems.Add(_startupMenuItem);
+            _menuStrip.Items.Add(optionsMenu);
+
             _menuStrip.Items.Add(new ToolStripMenuItem("Help"));
             Controls.Add(_menuStrip);
 
@@ -202,6 +211,14 @@ namespace BlackIceGPUTemp.Tray
         internal void AllowClose()
         {
             _allowClose = true;
+        }
+
+        internal void SetStartupChecked(bool enabled)
+        {
+            if (_startupMenuItem != null && _startupMenuItem.Checked != enabled)
+            {
+                _startupMenuItem.Checked = enabled;
+            }
         }
 
         private Rectangle GetChartRectangle(float dpi)
