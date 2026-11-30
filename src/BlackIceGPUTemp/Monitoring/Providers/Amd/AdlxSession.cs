@@ -83,13 +83,17 @@ namespace BlackIceGPUTemp.Monitoring.Providers.Amd
                 if (initResult != 0)
                 {
                     error = $"Failed to initialize ADLX. Result code: {initResult}";
-                    var cleanupResult = new AdlxPendingCleanup.CleanupResult(null, null, native, disposableNative);
+                    var cleanupResult = new AdlxPendingCleanup.CleanupResult(null, null, null, null);
                     if (disposableNative != null)
                     {
-                        try { disposableNative.Dispose(); }
+                        try 
+                        { 
+                            disposableNative.Dispose(); 
+                        }
                         catch (Exception ex)
                         {
                             Logger.LogError("AdlxNative Dispose threw exception after Initialize error", ex);
+                            cleanupResult = new AdlxPendingCleanup.CleanupResult(null, null, native, disposableNative);
                         }
                     }
                     return new AdlxSessionCreateResult(null, error, cleanupResult);

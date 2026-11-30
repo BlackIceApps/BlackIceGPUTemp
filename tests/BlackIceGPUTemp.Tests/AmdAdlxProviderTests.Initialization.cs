@@ -364,5 +364,74 @@ namespace BlackIceGPUTemp.Tests
             Assert.Equal(0, fake2.InitializeCalls);
             Assert.Equal(1, factoryCallCount);
         }
+
+        // Regression tests for Initialize failure with Dispose behavior
+
+        [Fact]
+        public void Initialize_Fails_DisposeSucceeds_NoPendingCleanup()
+        {
+            // Arrange: Fake where Initialize fails but Dispose succeeds
+            var fake = new FakeAdlxNative
+            {
+                InitializeHandler = (out IntPtr sys) =>
+                {
+                    sys = IntPtr.Zero;
+                    return -1; // Failure
+                }
+            };
+
+            // Act: Create session directly
+            var result = AdlxSession.Create(() => fake);
+
+            // Assert: Error is set, session is null, cleanup result has no pending dispose
+            Assert.Null(result.Session);
+            Assert.NotNull(result.Error);
+            Assert.Contains("Result code: -1", result.Error);
+            Assert.Null(result.CleanupResult.PendingDisposeNative);
+            Assert.Null(result.CleanupResult.PendingDisposeDisposable);
+            Assert.Null(result.CleanupResult.PendingNative);
+            Assert.Null(result.CleanupResult.PendingDisposable);
+
+            // Verify Dispose was called and succeeded (no exception thrown)
+            Assert.True(fake.IsDisposed);
+            Assert.Equal(0, fake.TerminateCalls); // Initialize failed, so Terminate not called
+        }
+
+        [Fact]
+        public void Initialize_Fails_DisposeThrows_PendingCleanupContainsObjects()
+        {
+            // Arrange: Fake where Initialize fails AND Dispose throws
+            var fake = new DisposeFailsAndRetainsFake
+            {
+                InitializeHandler = (out IntPtr sys) =>
+                {
+                    sys = IntPtr.Zero;
+                    return -1; // Failure
+                }
+            };
+
+            // Act: Create session directly
+            var result = AdlxSession.Create(() => fake);
+
+            // Assert: Error is set, session is null, cleanup result HAS pending dispose
+            Assert.Null(result.Session);
+            Assert.NotNull(result.Error);
+            Assert.Contains("Result code: -1", result.Error);
+            
+            // PendingDisposeNative and PendingDisposeDisposable should be set
+            Assert.NotNull(result.CleanupResult.PendingDisposeNative);
+            Assert.NotNull(result.CleanupResult.PendingDisposeDisposable);
+            Assert.Same(fake, result.CleanupResult.PendingDisposeNative);
+            Assert.Same(fake, result.CleanupResult.PendingDisposeDisposable);
+            
+            // PendingNative and PendingDisposable should be null (not Terminate pending)
+            Assert.Null(result.CleanupResult.PendingNative);
+            Assert.Null(result.CleanupResult.PendingDisposable);
+
+            // Verify Dispose was called but threw (not marked as disposed)
+            Assert.Equal(1, fake.DisposeCallCount);
+            Assert.False(fake.IsDisposed);
+            Assert.Equal(0, fake.TerminateCalls); // Initialize failed, so Terminate not called
+        }
     }
 }
