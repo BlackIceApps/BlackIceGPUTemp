@@ -104,6 +104,18 @@ These paths are mutually exclusive for a single initialization attempt. The prov
 
 This behavior is intentional and is covered by `CancellationAfterFactorySuccess_DisconnectsLifecycle_AndSkipsCallback`. Do not remove the cancellation checks in the result callback based solely on the coordinator's earlier check; they protect against a cancellation race.
 
+### Provider Disconnect and Terminal Disposal
+
+Provider lifecycle distinguishes between a reversible disconnect and terminal disposal.
+
+`IGpuProviderLifecycle.Disconnect()` stops the current provider session but does not permanently invalidate the provider. A provider may be connected again through `Connect()`.
+
+Providers that own disposable resources may additionally implement `IDisposable`. Disposing such a provider marks the end of its lifetime. It must release its active session and perform any final pending cleanup, and it must not allow subsequent reconnection or automatic session recreation.
+
+Application shutdown performs `Disconnect()` first and then invokes `Dispose()` when the lifecycle provider implements `IDisposable`. These operations are independent cleanup steps so that a failure during disconnect does not prevent terminal disposal.
+
+This distinction is required to preserve retry and reconnection behavior during normal operation while ensuring that pending native resources receive a final cleanup attempt during application shutdown.
+
 ### Explicit Application Lifecycle State Machine Deferred
 
 The application lifecycle is currently coordinated through dedicated components, including `GpuInitializationCoordinator`, `MonitoringShutdownState`, `MonitoringLifecycleOwner`, and `MonitoringShutdownCleanup`.

@@ -458,5 +458,158 @@ namespace BlackIceGPUTemp.Tests
             Assert.True(lifecycle.Connect(out _));
             Assert.Equal(1, fake.InitializeCalls);
         }
+
+        [Fact]
+        public void Dispose_EndsActiveSession_ReleasesResources()
+        {
+            var fake = new FakeAdlxNative();
+            var provider = new AmdAdlxProvider(() => fake);
+
+            // Create active session via lazy operation
+            var probeResult = ((IGpuProviderProbe)provider).TryProbe(out var probeError);
+            Assert.True(probeResult);
+            Assert.Equal(1, fake.InitializeCalls);
+            Assert.Equal(0, fake.TerminateCalls);
+            Assert.False(fake.IsDisposed);
+
+            // Dispose should terminate and dispose the session
+            provider.Dispose();
+
+            Assert.Equal(1, fake.TerminateCalls);
+            Assert.True(fake.IsDisposed);
+            Assert.Contains(0x2000, fake.ReleasedPointers); // gpuList released
+        }
+
+        [Fact]
+        public void Dispose_MultipleCalls_DoesNotRunCleanupAgain()
+        {
+            var fake = new FakeAdlxNative();
+            var provider = new AmdAdlxProvider(() => fake);
+
+            ((IGpuProviderProbe)provider).TryProbe(out _);
+            provider.Dispose();
+
+            int terminateCallsAfterFirst = fake.TerminateCalls;
+            int disposeCallCountAfterFirst = fake.DisposeCallCount;
+            int releasedCountAfterFirst = fake.ReleasedPointers.Count;
+
+            // Second Dispose should be idempotent
+            provider.Dispose();
+
+            Assert.Equal(terminateCallsAfterFirst, fake.TerminateCalls);
+            Assert.Equal(disposeCallCountAfterFirst, fake.DisposeCallCount);
+            Assert.Equal(releasedCountAfterFirst, fake.ReleasedPointers.Count);
+        }
+
+        [Fact]
+        public void Dispose_AfterDispose_ConnectFailsWithError()
+        {
+            var fake = new FakeAdlxNative();
+            var provider = new AmdAdlxProvider(() => fake);
+
+            ((IGpuProviderProbe)provider).TryProbe(out _);
+            provider.Dispose();
+
+            var connectResult = provider.Connect(out var error);
+            Assert.False(connectResult);
+            Assert.NotNull(error);
+            Assert.Contains("disposed", error, StringComparison.OrdinalIgnoreCase);
+            Assert.Equal(1, fake.InitializeCalls); // No new initialization
+        }
+
+        [Fact]
+        public void Disconnect_NormalClose_StillAllowsConnect()
+        {
+            var fake = new FakeAdlxNative();
+            var provider = new AmdAdlxProvider(() => fake);
+
+            ((IGpuProviderProbe)provider).TryProbe(out _);
+            provider.Disconnect();
+
+            // Disconnect is not terminal - Connect should work
+            var connectResult = provider.Connect(out var error);
+            Assert.True(connectResult);
+            Assert.Null(error);
+            Assert.Equal(2, fake.InitializeCalls); // New session created
+        }
+
+        [Fact]
+        public void Dispose_HandlesPendingCleanup_EvenAfterFailedSessionCleanup()
+        {
+            // Scenario: Terminate succeeds, Dispose throws -> retained in _pendingCleanup
+            // Then final Dispose() should attempt to handle the pending Dispose
+            var fake = new DisposeThrowsOnceThenSucceedsFake
+            {
+                InitializeHandler = (out IntPtr sys) =>
+                {
+                    sys = new IntPtr(0x1000);
+                    return 0;
+                }
+            };
+            var fake2 = new FakeAdlxNative();
+            var factoryCallCount = 0;
+            var provider = new AmdAdlxProvider(() =>
+            {
+                factoryCallCount++;
+                return factoryCallCount == 1 ? fake : fake2;
+            });
+
+            // Create session
+            var probeResult = ((IGpuProviderProbe)provider).TryProbe(out var probeError);
+            Assert.True(probeResult);
+            Assert.Equal(1, fake.InitializeCalls);
+
+            // Disconnect: Terminate succeeds, Dispose throws -> retained for retry
+            provider.Disconnect();
+            Assert.Equal(1, fake.TerminateCalls);
+            Assert.Equal(1, fake.DisposeCallCount);
+            Assert.False(fake.IsDisposed);
+
+            // Now final Dispose() should retry Dispose and succeed
+            provider.Dispose();
+
+            Assert.Equal(1, fake.TerminateCalls); // Terminate not retried
+            Assert.Equal(2, fake.DisposeCallCount); // Dispose retried and succeeded
+            Assert.True(fake.IsDisposed);
+        }
+
+        [Fact]
+        public void Dispose_HandlesPendingCleanup_TerminateFailedThenSucceeded_DisposeThrows()
+        {
+            // Scenario: Terminate fails on Disconnect, then succeeds on retry, but Dispose throws
+            // Final Dispose should handle the pending Dispose
+            var fake = new TerminateFailsThenSucceedsThenDisposeThrowsFake
+            {
+                InitializeHandler = (out IntPtr sys) =>
+                {
+                    sys = new IntPtr(0x1000);
+                    return 0;
+                }
+            };
+            var fake2 = new FakeAdlxNative();
+            var factoryCallCount = 0;
+            var provider = new AmdAdlxProvider(() =>
+            {
+                factoryCallCount++;
+                return factoryCallCount == 1 ? fake : fake2;
+            });
+
+            // Create session
+            var probeResult = ((IGpuProviderProbe)provider).TryProbe(out var probeError);
+            Assert.True(probeResult);
+            Assert.Equal(1, fake.InitializeCalls);
+
+            // Disconnect: Terminate fails -> retained for retry
+            provider.Disconnect();
+            Assert.Equal(1, fake.TerminateCalls); // First Terminate call (failed)
+            Assert.Equal(0, fake.DisposeCallCount); // Dispose not called because Terminate failed
+            Assert.False(fake.IsDisposed);
+
+            // Final Dispose() should retry Terminate (succeeds) then Dispose (throws) -> retains
+            provider.Dispose();
+            Assert.Equal(2, fake.TerminateCalls); // Terminate retried and succeeded
+            Assert.Equal(1, fake.DisposeCallCount); // Dispose retried and threw
+            Assert.False(fake.IsDisposed);
+        }
     }
 }
