@@ -441,10 +441,12 @@ namespace BlackIceGPUTemp.Monitoring.Providers.Amd
 
             cancellationToken.ThrowIfCancellationRequested();
 
+            IntPtr targetGpu = IntPtr.Zero;
+            bool gpuIsCached = false;
             bool result;
             try
             {
-                if (!TryFindTargetGpu(session, targetUniqueId, cancellationToken, out IntPtr targetGpu, out bool gpuIsCached, out error))
+                if (!TryFindTargetGpu(session, targetUniqueId, cancellationToken, out targetGpu, out gpuIsCached, out error))
                 {
                     result = false;
                 }
