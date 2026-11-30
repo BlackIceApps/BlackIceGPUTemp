@@ -56,6 +56,11 @@ namespace BlackIceGPUTemp.Monitoring.Providers.Amd
             }
         }
 
+        public void CaptureFromSession(CleanupResult result)
+        {
+            CaptureFromSession(result.PendingNative, result.PendingDisposable, result.PendingDisposeNative, result.PendingDisposeDisposable);
+        }
+
         public void CaptureFromFailedInitialization(IAdlxNative? native, IDisposable? disposableNative)
         {
             if (native != null && disposableNative != null)

@@ -624,31 +624,25 @@ namespace BlackIceGPUTemp.Monitoring.Providers.Amd
 
         private AdlxSession? TryCreateSession(out string? error)
         {
-            IAdlxNative? pendingNative = null;
-            IDisposable? pendingDisposable = null;
-            IAdlxNative? pendingDisposeNative = null;
-            IDisposable? pendingDisposeDisposable = null;
+            var result = AdlxSession.Create(_nativeFactory);
+            error = result.Error;
 
-            var session = AdlxSession.Create(_nativeFactory, out error,
-                out pendingNative, out pendingDisposable,
-                out pendingDisposeNative, out pendingDisposeDisposable);
-
-            if (session != null)
+            if (result.Session != null)
             {
                 // If session creation succeeded but there's pending cleanup from failed initialization,
                 // capture it in our pending cleanup handler
-                if (pendingDisposeNative != null || pendingNative != null)
+                if (result.CleanupResult.PendingDisposeNative != null || result.CleanupResult.PendingNative != null)
                 {
-                    _pendingCleanup.CaptureFromSession(pendingNative, pendingDisposable, pendingDisposeNative, pendingDisposeDisposable);
+                    _pendingCleanup.CaptureFromSession(result.CleanupResult);
                 }
+                return result.Session;
             }
             else
             {
                 // Session creation failed - capture any pending state
-                _pendingCleanup.CaptureFromSession(pendingNative, pendingDisposable, pendingDisposeNative, pendingDisposeDisposable);
+                _pendingCleanup.CaptureFromSession(result.CleanupResult);
+                return null;
             }
-
-            return session;
         }
 
         private AdlxSession? EnsureSession(out string? error)

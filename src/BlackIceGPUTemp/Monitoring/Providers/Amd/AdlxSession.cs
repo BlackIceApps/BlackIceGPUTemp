@@ -7,6 +7,20 @@ using BlackIceGPUTemp.Monitoring.Providers.Amd.Native;
 
 namespace BlackIceGPUTemp.Monitoring.Providers.Amd
 {
+    internal sealed class AdlxSessionCreateResult
+    {
+        public readonly AdlxSession? Session;
+        public readonly string? Error;
+        public readonly AdlxPendingCleanup.CleanupResult CleanupResult;
+
+        public AdlxSessionCreateResult(AdlxSession? session, string? error, AdlxPendingCleanup.CleanupResult cleanupResult)
+        {
+            Session = session;
+            Error = error;
+            CleanupResult = cleanupResult;
+        }
+    }
+
     internal sealed class AdlxSession : IDisposable
     {
         private readonly IAdlxNative _native;
@@ -50,20 +64,9 @@ namespace BlackIceGPUTemp.Monitoring.Providers.Amd
         public bool IsInitialized => _initialized;
         public bool IsDisposed => _disposed;
 
-        public static AdlxSession? Create(
-            Func<IAdlxNative> nativeFactory,
-            out string? error,
-            out IAdlxNative? pendingNative,
-            out IDisposable? pendingDisposable,
-            out IAdlxNative? pendingDisposeNative,
-            out IDisposable? pendingDisposeDisposable)
+        public static AdlxSessionCreateResult Create(Func<IAdlxNative> nativeFactory)
         {
-            error = null;
-            pendingNative = null;
-            pendingDisposable = null;
-            pendingDisposeNative = null;
-            pendingDisposeDisposable = null;
-
+            string? error = null;
             IAdlxNative? native = null;
             IDisposable? disposableNative = null;
             IntPtr system = IntPtr.Zero;
@@ -80,17 +83,16 @@ namespace BlackIceGPUTemp.Monitoring.Providers.Amd
                 if (initResult != 0)
                 {
                     error = $"Failed to initialize ADLX. Result code: {initResult}";
+                    var cleanupResult = new AdlxPendingCleanup.CleanupResult(null, null, native, disposableNative);
                     if (disposableNative != null)
                     {
                         try { disposableNative.Dispose(); }
                         catch (Exception ex)
                         {
                             Logger.LogError("AdlxNative Dispose threw exception after Initialize error", ex);
-                            pendingDisposeNative = native;
-                            pendingDisposeDisposable = disposableNative;
                         }
                     }
-                    return null;
+                    return new AdlxSessionCreateResult(null, error, cleanupResult);
                 }
 
                 initialized = true;
@@ -98,30 +100,43 @@ namespace BlackIceGPUTemp.Monitoring.Providers.Amd
                 if (system == IntPtr.Zero)
                 {
                     error = "ADLX initialization succeeded but returned a null system interface.";
-                    CleanupRef(native, ref gpuList, ref system, initialized, disposableNative,
-                        out pendingNative, out pendingDisposable, out pendingDisposeNative, out pendingDisposeDisposable);
-                    return null;
+                    var cleanupResult = PerformCleanupRef(native, ref gpuList, ref system, initialized, disposableNative);
+                    return new AdlxSessionCreateResult(null, error, cleanupResult);
                 }
 
                 int gpuListResult = native.GetGpuList(system, out gpuList);
                 if (gpuListResult != 0 || gpuList == IntPtr.Zero)
                 {
                     error = $"Failed to get GPU list. Result code: {gpuListResult}";
-                    CleanupRef(native, ref gpuList, ref system, initialized, disposableNative,
-                        out pendingNative, out pendingDisposable, out pendingDisposeNative, out pendingDisposeDisposable);
-                    return null;
+                    var cleanupResult = PerformCleanupRef(native, ref gpuList, ref system, initialized, disposableNative);
+                    return new AdlxSessionCreateResult(null, error, cleanupResult);
                 }
 
-                return new AdlxSession(native, disposableNative, system, gpuList, initialized);
+                var session = new AdlxSession(native, disposableNative, system, gpuList, initialized);
+                var successCleanupResult = new AdlxPendingCleanup.CleanupResult(null, null, null, null);
+                return new AdlxSessionCreateResult(session, null, successCleanupResult);
             }
             catch (Exception ex)
             {
                 Logger.LogError("ADLX Session: exception during native acquisition", ex);
                 error = $"ADLX session creation failed: {ex.GetType().Name}: {ex.Message}";
-                CleanupRef(native, ref gpuList, ref system, initialized, disposableNative,
-                    out pendingNative, out pendingDisposable, out pendingDisposeNative, out pendingDisposeDisposable);
-                return null;
+                var cleanupResult = PerformCleanupRef(native, ref gpuList, ref system, initialized, disposableNative);
+                return new AdlxSessionCreateResult(null, error, cleanupResult);
             }
+        }
+
+        private static AdlxPendingCleanup.CleanupResult PerformCleanupRef(
+            IAdlxNative? native,
+            ref IntPtr gpuList,
+            ref IntPtr system,
+            bool initialized,
+            IDisposable? disposableNative)
+        {
+            AdlxInterop.ReleaseInterface(native, ref gpuList);
+            system = IntPtr.Zero;
+
+            var tempCleanup = new AdlxPendingCleanup();
+            return tempCleanup.PerformCleanup(native, disposableNative, initialized);
         }
 
         public int GetGpuListSize(out int count)
@@ -526,28 +541,6 @@ namespace BlackIceGPUTemp.Monitoring.Providers.Amd
 
             // 5. Terminate and cleanup native via AdlxPendingCleanup
             _pendingCleanup.PerformCleanup(_native, _disposableNative, _initialized);
-        }
-
-        private static void CleanupRef(
-            IAdlxNative? native,
-            ref IntPtr gpuList,
-            ref IntPtr system,
-            bool initialized,
-            IDisposable? disposableNative,
-            out IAdlxNative? pendingNative,
-            out IDisposable? pendingDisposable,
-            out IAdlxNative? pendingDisposeNative,
-            out IDisposable? pendingDisposeDisposable)
-        {
-            AdlxInterop.ReleaseInterface(native, ref gpuList);
-            system = IntPtr.Zero;
-
-            var tempCleanup = new AdlxPendingCleanup();
-            var result = tempCleanup.PerformCleanup(native, disposableNative, initialized);
-            pendingNative = result.PendingNative;
-            pendingDisposable = result.PendingDisposable;
-            pendingDisposeNative = result.PendingDisposeNative;
-            pendingDisposeDisposable = result.PendingDisposeDisposable;
         }
     }
 }

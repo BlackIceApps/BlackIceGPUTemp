@@ -479,7 +479,9 @@ namespace BlackIceGPUTemp.Tests
         public void AdlxSession_Cache_StoresAndRetrievesGpuHandle()
         {
             var fake = new FakeAdlxNative();
-            var session = AdlxSession.Create(() => fake, out var error, out _, out _, out _, out _);
+            var result = AdlxSession.Create(() => fake);
+            var session = result.Session;
+            var error = result.Error;
             Assert.NotNull(session);
             Assert.Null(error);
 
@@ -498,7 +500,9 @@ namespace BlackIceGPUTemp.Tests
         public void AdlxSession_Cache_RejectsDuplicateUniqueId()
         {
             var fake = new FakeAdlxNative();
-            var session = AdlxSession.Create(() => fake, out var error, out _, out _, out _, out _);
+            var result = AdlxSession.Create(() => fake);
+            var session = result.Session;
+            var error = result.Error;
             Assert.NotNull(session);
             Assert.Null(error);
 
@@ -522,7 +526,9 @@ namespace BlackIceGPUTemp.Tests
         public void AdlxSession_Cache_ReleasesCachedHandlesOnDispose_BeforeGpuList()
         {
             var fake = new FakeAdlxNative();
-            var session = AdlxSession.Create(() => fake, out var error, out _, out _, out _, out _);
+            var result = AdlxSession.Create(() => fake);
+            var session = result.Session;
+            var error = result.Error;
             Assert.NotNull(session);
             Assert.Null(error);
 
@@ -551,7 +557,9 @@ namespace BlackIceGPUTemp.Tests
         public void AdlxSession_Cache_ReleasesEachHandleExactlyOnce()
         {
             var fake = new FakeAdlxNative();
-            var session = AdlxSession.Create(() => fake, out var error, out _, out _, out _, out _);
+            var result = AdlxSession.Create(() => fake);
+            var session = result.Session;
+            var error = result.Error;
             Assert.NotNull(session);
             Assert.Null(error);
 
@@ -568,7 +576,9 @@ namespace BlackIceGPUTemp.Tests
         public void AdlxSession_Cache_AfterDispose_CannotGetOrCache()
         {
             var fake = new FakeAdlxNative();
-            var session = AdlxSession.Create(() => fake, out var error, out _, out _, out _, out _);
+            var result = AdlxSession.Create(() => fake);
+            var session = result.Session;
+            var error = result.Error;
             Assert.NotNull(session);
             Assert.Null(error);
 
@@ -589,7 +599,9 @@ namespace BlackIceGPUTemp.Tests
         public void AdlxSession_Cache_RejectsInvalidUniqueIdAndZeroHandle()
         {
             var fake = new FakeAdlxNative();
-            var session = AdlxSession.Create(() => fake, out var error, out _, out _, out _, out _);
+            var result = AdlxSession.Create(() => fake);
+            var session = result.Session;
+            var error = result.Error;
             Assert.NotNull(session);
             Assert.Null(error);
 
@@ -609,7 +621,9 @@ namespace BlackIceGPUTemp.Tests
         public void AdlxSession_Cache_RejectedHandleNotReleasedBySession()
         {
             var fake = new FakeAdlxNative();
-            var session = AdlxSession.Create(() => fake, out var error, out _, out _, out _, out _);
+            var result = AdlxSession.Create(() => fake);
+            var session = result.Session;
+            var error = result.Error;
             Assert.NotNull(session);
             Assert.Null(error);
 
@@ -630,7 +644,9 @@ namespace BlackIceGPUTemp.Tests
         public void AdlxSession_Cache_RejectsCacheOnDisposedSession()
         {
             var fake = new FakeAdlxNative();
-            var session = AdlxSession.Create(() => fake, out var error, out _, out _, out _, out _);
+            var result = AdlxSession.Create(() => fake);
+            var session = result.Session;
+            var error = result.Error;
             Assert.NotNull(session);
             Assert.Null(error);
 
@@ -644,7 +660,9 @@ namespace BlackIceGPUTemp.Tests
         public void AdlxSession_Cache_RejectsGetOnDisposedSession()
         {
             var fake = new FakeAdlxNative();
-            var session = AdlxSession.Create(() => fake, out var error, out _, out _, out _, out _);
+            var result = AdlxSession.Create(() => fake);
+            var session = result.Session;
+            var error = result.Error;
             Assert.NotNull(session);
             Assert.Null(error);
 
