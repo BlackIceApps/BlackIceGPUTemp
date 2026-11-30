@@ -258,7 +258,7 @@ namespace BlackIceGPUTemp.Monitoring.Providers.Amd
 
                 cancellationToken.ThrowIfCancellationRequested();
 
-                if (!TryGetGpuUniqueIdAndName(session, gpu, index, out int uniqueId, out string? name, out error))
+                if (!TryGetGpuUniqueIdAndName(session, gpu, index, cancellationToken, out int uniqueId, out string? name, out error))
                 {
                     return false;
                 }
@@ -300,7 +300,6 @@ namespace BlackIceGPUTemp.Monitoring.Providers.Amd
             if (gpuAtResult != 0)
             {
                 error = $"Failed to get GPU at index {index}. Result code: {gpuAtResult}";
-                gpu = IntPtr.Zero;
                 return false;
             }
             if (gpu == IntPtr.Zero)
@@ -312,9 +311,9 @@ namespace BlackIceGPUTemp.Monitoring.Providers.Amd
             return true;
         }
 
-        private bool TryGetGpuUniqueIdAndName(AdlxSession session, IntPtr gpu, int index, out int uniqueId, out string? name, out string? error)
+        private bool TryGetGpuUniqueIdAndName(AdlxSession session, IntPtr gpu, int index, CancellationToken cancellationToken, out int uniqueId, out string? name, out string? error)
         {
-            int uniqueIdAndNameResult = session.GetUniqueIdAndName(gpu, out uniqueId, out name, CancellationToken.None);
+            int uniqueIdAndNameResult = session.GetUniqueIdAndName(gpu, out uniqueId, out name, cancellationToken);
             if (uniqueIdAndNameResult != 0)
             {
                 error = $"Failed to get unique ID or name for GPU at index {index}. Result code: {uniqueIdAndNameResult}";
@@ -442,38 +441,56 @@ namespace BlackIceGPUTemp.Monitoring.Providers.Amd
 
             cancellationToken.ThrowIfCancellationRequested();
 
-            if (!TryFindTargetGpu(session, targetUniqueId, cancellationToken, out IntPtr targetGpu, out bool gpuIsCached, out error))
-            {
-                return false;
-            }
-
+            bool result;
             try
             {
-                if (!TryGetPerformanceMonitoringServices(session, out IntPtr services, out error))
+                if (!TryFindTargetGpu(session, targetUniqueId, cancellationToken, out IntPtr targetGpu, out bool gpuIsCached, out error))
                 {
-                    return false;
+                    result = false;
                 }
-
-                if (!TryCheckTemperatureSupportCached(session, targetGpu, targetUniqueId, cancellationToken, out error))
+                else
                 {
-                    return false;
+                    try
+                    {
+                        if (!TryGetPerformanceMonitoringServices(session, out IntPtr services, out error))
+                        {
+                            result = false;
+                        }
+                        else if (!TryCheckTemperatureSupportCached(session, targetGpu, targetUniqueId, cancellationToken, out error))
+                        {
+                            result = false;
+                        }
+                        else if (!TryGetCurrentMetricsAndReadTemperature(session, services, targetGpu, cancellationToken, out reading, out error))
+                        {
+                            result = false;
+                        }
+                        else
+                        {
+                            result = true;
+                        }
+                    }
+                    finally
+                    {
+                        // Do NOT release targetGpu if it's cached
+                        if (!gpuIsCached)
+                        {
+                            session.ReleaseInterface(ref targetGpu);
+                        }
+                    }
                 }
-
-                if (!TryGetCurrentMetricsAndReadTemperature(session, services, targetGpu, cancellationToken, out reading, out error))
-                {
-                    return false;
-                }
-
-                return true;
             }
-            finally
+            catch (OperationCanceledException)
             {
-                // Do NOT release targetGpu if it's cached
-                if (!gpuIsCached)
-                {
-                    session.ReleaseInterface(ref targetGpu);
-                }
+                throw;
             }
+            catch (Exception ex)
+            {
+                Logger.LogError("ADLX TryReadTemperature: exception during temperature read", ex);
+                error = $"Exception during temperature read: {ex.GetType().Name}: {ex.Message}";
+                result = false;
+            }
+
+            return result;
         }
 
         private bool TryFindTargetGpu(AdlxSession session, int targetUniqueId, CancellationToken cancellationToken, out IntPtr targetGpu, out bool gpuIsCached, out string? error)
@@ -526,15 +543,16 @@ namespace BlackIceGPUTemp.Monitoring.Providers.Amd
 
             cancellationToken.ThrowIfCancellationRequested();
 
-            if (session.GetCurrentGpuMetrics(services, targetGpu, out IntPtr metrics) != 0 || metrics == IntPtr.Zero)
-            {
-                error = "Failed to get current GPU metrics.";
-                Logger.LogWarn($"ADLX TryReadTemperature: {error}");
-                return false;
-            }
-
+            IntPtr metrics = IntPtr.Zero;
             try
             {
+                if (session.GetCurrentGpuMetrics(services, targetGpu, out metrics) != 0 || metrics == IntPtr.Zero)
+                {
+                    error = "Failed to get current GPU metrics.";
+                    Logger.LogWarn($"ADLX TryReadTemperature: {error}");
+                    return false;
+                }
+
                 cancellationToken.ThrowIfCancellationRequested();
 
                 if (session.GetGpuTemperature(metrics, out double celsius) != 0)
