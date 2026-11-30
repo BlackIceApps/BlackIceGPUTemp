@@ -13,6 +13,7 @@ namespace BlackIceGPUTemp.Tray
         private readonly TemperatureHistoryTheme _theme;
         private readonly Font _fontRegular10;
         private readonly Font _fontBold16;
+        private Bitmap _iconBitmap;
 
         public AboutForm(TemperatureHistoryTheme theme = TemperatureHistoryTheme.Light)
         {
@@ -37,6 +38,65 @@ namespace BlackIceGPUTemp.Tray
             string description = "GPU temperature monitoring app for Windows";
             string license = "Licensed under the MIT License";
 
+            Icon appIcon = null;
+            try
+            {
+                const string resourceName = "BlackIceGPUTemp.BlackIceGPUTempIcon.ico";
+                using (var stream = assembly.GetManifestResourceStream(resourceName))
+                {
+                    if (stream != null)
+                    {
+                        appIcon = new Icon(stream);
+                        Icon = appIcon;
+                        _iconBitmap = appIcon.ToBitmap();
+                    }
+                }
+            }
+            catch
+            {
+            }
+
+            var headerLayout = new TableLayoutPanel
+            {
+                AutoSize = true,
+                AutoSizeMode = AutoSizeMode.GrowAndShrink,
+                ColumnCount = 2,
+                RowCount = 2,
+                Margin = new Padding(0, 0, 0, 12)
+            };
+            headerLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 48f));
+            headerLayout.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+            headerLayout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+            headerLayout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+
+            var iconBox = new PictureBox
+            {
+                Image = _iconBitmap,
+                SizeMode = PictureBoxSizeMode.Zoom,
+                Size = new Size(48, 48),
+                Margin = new Padding(0, 0, 16, 0)
+            };
+            headerLayout.Controls.Add(iconBox, 0, 0);
+            headerLayout.SetRowSpan(iconBox, 2);
+
+            var nameLabel = new Label
+            {
+                Text = "Black Ice GPU Temp",
+                Font = _fontBold16,
+                AutoSize = true,
+                Margin = new Padding(0, 0, 0, 2)
+            };
+            headerLayout.Controls.Add(nameLabel, 1, 0);
+
+            var versionLabel = new Label
+            {
+                Text = $"Version {version}",
+                Font = _fontRegular10,
+                AutoSize = true,
+                Margin = new Padding(0, 0, 0, 0)
+            };
+            headerLayout.Controls.Add(versionLabel, 1, 1);
+
             var layout = new TableLayoutPanel
             {
                 Dock = DockStyle.Fill,
@@ -51,23 +111,7 @@ namespace BlackIceGPUTemp.Tray
             layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
             layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100f));
 
-            var nameLabel = new Label
-            {
-                Text = "Black Ice GPU Temp",
-                Font = _fontBold16,
-                AutoSize = true,
-                Margin = new Padding(0, 0, 0, 8)
-            };
-            layout.Controls.Add(nameLabel, 0, 0);
-
-            var versionLabel = new Label
-            {
-                Text = $"Version {version}",
-                Font = _fontRegular10,
-                AutoSize = true,
-                Margin = new Padding(0, 0, 0, 12)
-            };
-            layout.Controls.Add(versionLabel, 0, 1);
+            layout.Controls.Add(headerLayout, 0, 0);
 
             var descLabel = new Label
             {
@@ -76,7 +120,7 @@ namespace BlackIceGPUTemp.Tray
                 AutoSize = true,
                 Margin = new Padding(0, 0, 0, 12)
             };
-            layout.Controls.Add(descLabel, 0, 2);
+            layout.Controls.Add(descLabel, 0, 1);
 
             var licenseLabel = new Label
             {
@@ -85,7 +129,7 @@ namespace BlackIceGPUTemp.Tray
                 AutoSize = true,
                 Margin = new Padding(0, 0, 0, 16)
             };
-            layout.Controls.Add(licenseLabel, 0, 3);
+            layout.Controls.Add(licenseLabel, 0, 2);
 
             var linkLabel = new LinkLabel
             {
@@ -96,26 +140,11 @@ namespace BlackIceGPUTemp.Tray
                 Margin = new Padding(0, 0, 0, 0)
             };
             linkLabel.LinkClicked += OnLinkClicked;
-            layout.Controls.Add(linkLabel, 0, 4);
+            layout.Controls.Add(linkLabel, 0, 3);
 
             Controls.Add(layout);
 
             ApplyTheme();
-
-            try
-            {
-                const string resourceName = "BlackIceGPUTemp.BlackIceGPUTempIcon.ico";
-                using (var stream = assembly.GetManifestResourceStream(resourceName))
-                {
-                    if (stream != null)
-                    {
-                        Icon = new Icon(stream);
-                    }
-                }
-            }
-            catch
-            {
-            }
         }
 
         protected override void Dispose(bool disposing)
@@ -124,6 +153,7 @@ namespace BlackIceGPUTemp.Tray
             {
                 _fontRegular10?.Dispose();
                 _fontBold16?.Dispose();
+                _iconBitmap?.Dispose();
             }
             base.Dispose(disposing);
         }
