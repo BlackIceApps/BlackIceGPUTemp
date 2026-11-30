@@ -180,7 +180,7 @@ namespace BlackIceGPUTemp.Tests
                 CallCount++;
                 FactoryStarted = true;
                 _startSignal.Set();
-                _proceedSignal.Wait(cancellationToken);
+                _proceedSignal.Wait();
                 FactoryCompleted = true;
                 return _result;
             }
