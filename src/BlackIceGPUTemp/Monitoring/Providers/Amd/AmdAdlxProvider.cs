@@ -200,10 +200,8 @@ namespace BlackIceGPUTemp.Monitoring.Providers.Amd
 
             try
             {
-                int sizeResult = session.GetGpuListSize(out int count);
-                if (sizeResult != 0)
+                if (!TryGetGpuCount(session, out int count, out error))
                 {
-                    error = $"Failed to get GPU list size. Result code: {sizeResult}";
                     devices = Array.Empty<IGpuDevice>();
                     return false;
                 }
@@ -212,91 +210,10 @@ namespace BlackIceGPUTemp.Monitoring.Providers.Amd
                 {
                     cancellationToken.ThrowIfCancellationRequested();
 
-                    IntPtr gpu = IntPtr.Zero;
-                    try
+                    if (!TryProcessGpuAtIndex(session, i, seenUniqueIds, devicesList, cancellationToken, out error))
                     {
-                        int gpuAtResult = session.GetGpuAt(i, out gpu);
-                        if (gpuAtResult != 0)
-                        {
-                            error = $"Failed to get GPU at index {i}. Result code: {gpuAtResult}";
-                            devices = Array.Empty<IGpuDevice>();
-                            return false;
-                        }
-                        if (gpu == IntPtr.Zero)
-                        {
-                            error = $"GPU at index {i} returned null handle.";
-                            devices = Array.Empty<IGpuDevice>();
-                            return false;
-                        }
-
-                        cancellationToken.ThrowIfCancellationRequested();
-
-                        int uniqueIdAndNameResult = session.GetUniqueIdAndName(gpu, out int uniqueId, out string? name, cancellationToken);
-                        if (uniqueIdAndNameResult != 0)
-                        {
-                            error = $"Failed to get unique ID or name for GPU at index {i}. Result code: {uniqueIdAndNameResult}";
-                            devices = Array.Empty<IGpuDevice>();
-                            return false;
-                        }
-
-                        if (uniqueId <= 0 || string.IsNullOrWhiteSpace(name))
-                        {
-                            error = $"GPU at index {i} returned invalid unique ID ({uniqueId}) or name ('{name}').";
-                            devices = Array.Empty<IGpuDevice>();
-                            return false;
-                        }
-
-                        cancellationToken.ThrowIfCancellationRequested();
-
-                        GpuKind gpuKind = GpuKind.Unknown;
-                        try
-                        {
-                            int typeResult = session.GetGpuType(gpu, out int gpuType);
-                            if (typeResult == 0)
-                            {
-                                switch (gpuType)
-                                {
-                                    case 1:
-                                        gpuKind = GpuKind.Integrated;
-                                        break;
-                                    case 2:
-                                        gpuKind = GpuKind.Discrete;
-                                        break;
-                                    default:
-                                        gpuKind = GpuKind.Unknown;
-                                        break;
-                                }
-                            }
-                        }
-                        catch (Exception ex)
-                        {
-                            Logger.LogError("ADLX TryEnumerateDevices: exception while reading GPU type", ex);
-                            gpuKind = GpuKind.Unknown;
-                        }
-
-                        cancellationToken.ThrowIfCancellationRequested();
-
-                        // Use uncached path for enumeration - does not cache metricsSupport
-                        int tempSupportedResult = session.IsTemperatureSupportedUncachedWithServices(gpu, out bool tempSupported, cancellationToken);
-                        if (tempSupportedResult != 0)
-                        {
-                            error = $"Failed to check temperature support for GPU at index {i}. Result code: {tempSupportedResult}";
-                            devices = Array.Empty<IGpuDevice>();
-                            return false;
-                        }
-
-                        if (tempSupported)
-                        {
-                            if (seenUniqueIds.Add(uniqueId))
-                            {
-                                string deviceId = $"{DeviceIdPrefix}{uniqueId.ToString(CultureInfo.InvariantCulture)}";
-                                devicesList.Add(new AmdAdlxDevice(this, Id, deviceId, name!, gpuKind));
-                            }
-                        }
-                    }
-                    finally
-                    {
-                        session.ReleaseInterface(ref gpu);
+                        devices = Array.Empty<IGpuDevice>();
+                        return false;
                     }
                 }
 
@@ -315,6 +232,151 @@ namespace BlackIceGPUTemp.Monitoring.Providers.Amd
                 devices = Array.Empty<IGpuDevice>();
                 return false;
             }
+        }
+
+        private bool TryGetGpuCount(AdlxSession session, out int count, out string? error)
+        {
+            int sizeResult = session.GetGpuListSize(out count);
+            if (sizeResult != 0)
+            {
+                error = $"Failed to get GPU list size. Result code: {sizeResult}";
+                return false;
+            }
+            error = null;
+            return true;
+        }
+
+        private bool TryProcessGpuAtIndex(AdlxSession session, int index, HashSet<int> seenUniqueIds, List<IGpuDevice> devicesList, CancellationToken cancellationToken, out string? error)
+        {
+            IntPtr gpu = IntPtr.Zero;
+            try
+            {
+                if (!TryGetGpuAtIndex(session, index, out gpu, out error))
+                {
+                    return false;
+                }
+
+                cancellationToken.ThrowIfCancellationRequested();
+
+                if (!TryGetGpuUniqueIdAndName(session, gpu, index, cancellationToken, out int uniqueId, out string? name, out error))
+                {
+                    return false;
+                }
+
+                if (!TryValidateGpuIdentity(uniqueId, name, index, out error))
+                {
+                    return false;
+                }
+
+                cancellationToken.ThrowIfCancellationRequested();
+
+                GpuKind gpuKind = TryGetGpuKind(session, gpu);
+
+                cancellationToken.ThrowIfCancellationRequested();
+
+                if (!TryCheckTemperatureSupport(session, gpu, index, cancellationToken, out bool tempSupported, out error))
+                {
+                    return false;
+                }
+
+                if (tempSupported && seenUniqueIds.Add(uniqueId))
+                {
+                    string deviceId = $"{DeviceIdPrefix}{uniqueId.ToString(CultureInfo.InvariantCulture)}";
+                    devicesList.Add(new AmdAdlxDevice(this, Id, deviceId, name!, gpuKind));
+                }
+
+                error = null;
+                return true;
+            }
+            finally
+            {
+                session.ReleaseInterface(ref gpu);
+            }
+        }
+
+        private bool TryGetGpuAtIndex(AdlxSession session, int index, out IntPtr gpu, out string? error)
+        {
+            int gpuAtResult = session.GetGpuAt(index, out gpu);
+            if (gpuAtResult != 0)
+            {
+                error = $"Failed to get GPU at index {index}. Result code: {gpuAtResult}";
+                return false;
+            }
+            if (gpu == IntPtr.Zero)
+            {
+                error = $"GPU at index {index} returned null handle.";
+                return false;
+            }
+            error = null;
+            return true;
+        }
+
+        private bool TryGetGpuUniqueIdAndName(AdlxSession session, IntPtr gpu, int index, CancellationToken cancellationToken, out int uniqueId, out string? name, out string? error)
+        {
+            int uniqueIdAndNameResult = session.GetUniqueIdAndName(gpu, out uniqueId, out name, cancellationToken);
+            if (uniqueIdAndNameResult != 0)
+            {
+                error = $"Failed to get unique ID or name for GPU at index {index}. Result code: {uniqueIdAndNameResult}";
+                uniqueId = 0;
+                name = null;
+                return false;
+            }
+            error = null;
+            return true;
+        }
+
+        private bool TryValidateGpuIdentity(int uniqueId, string? name, int index, out string? error)
+        {
+            if (uniqueId <= 0 || string.IsNullOrWhiteSpace(name))
+            {
+                error = $"GPU at index {index} returned invalid unique ID ({uniqueId}) or name ('{name}').";
+                return false;
+            }
+            error = null;
+            return true;
+        }
+
+        private GpuKind TryGetGpuKind(AdlxSession session, IntPtr gpu)
+        {
+            GpuKind gpuKind = GpuKind.Unknown;
+            try
+            {
+                int typeResult = session.GetGpuType(gpu, out int gpuType);
+                if (typeResult == 0)
+                {
+                    switch (gpuType)
+                    {
+                        case 1:
+                            gpuKind = GpuKind.Integrated;
+                            break;
+                        case 2:
+                            gpuKind = GpuKind.Discrete;
+                            break;
+                        default:
+                            gpuKind = GpuKind.Unknown;
+                            break;
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                Logger.LogError("ADLX TryEnumerateDevices: exception while reading GPU type", ex);
+                gpuKind = GpuKind.Unknown;
+            }
+            return gpuKind;
+        }
+
+        private bool TryCheckTemperatureSupport(AdlxSession session, IntPtr gpu, int index, CancellationToken cancellationToken, out bool tempSupported, out string? error)
+        {
+            int tempSupportedResult = session.IsTemperatureSupportedUncachedWithServices(gpu, out tempSupported, cancellationToken);
+            if (tempSupportedResult != 0)
+            {
+                error = $"Failed to check temperature support for GPU at index {index}. Result code: {tempSupportedResult}";
+                tempSupported = false;
+                return false;
+            }
+            error = null;
+            return true;
         }
 
         public bool TryReadTemperature(string deviceId, out TemperatureReading? reading, out string? error, CancellationToken cancellationToken = default)
@@ -379,92 +441,38 @@ namespace BlackIceGPUTemp.Monitoring.Providers.Amd
 
             cancellationToken.ThrowIfCancellationRequested();
 
+            IntPtr targetGpu = IntPtr.Zero;
+            bool gpuIsCached = false;
             bool result;
             try
             {
-                cancellationToken.ThrowIfCancellationRequested();
-                
-                IntPtr targetGpu = FindGpuByUniqueId(session, targetUniqueId, cancellationToken, out bool gpuIsCached);
-                if (targetGpu == IntPtr.Zero)
+                if (!TryFindTargetGpu(session, targetUniqueId, cancellationToken, out targetGpu, out gpuIsCached, out error))
                 {
-                    error = $"GPU with unique ID {targetUniqueId} not found.";
-                    Logger.LogWarn($"ADLX TryReadTemperature: {error}");
                     result = false;
                 }
                 else
                 {
-                    IntPtr metrics = IntPtr.Zero;
-
                     try
                     {
-                        cancellationToken.ThrowIfCancellationRequested();
-                        
-                        // Get cached performance monitoring services (session-wide)
-                        if (session.GetPerformanceMonitoringServices(out IntPtr services) != 0 || services == IntPtr.Zero)
+                        if (!TryGetPerformanceMonitoringServices(session, out IntPtr services, out error))
                         {
-                            error = "Failed to get performance monitoring services.";
-                            Logger.LogWarn($"ADLX TryReadTemperature: {error}");
+                            result = false;
+                        }
+                        else if (!TryCheckTemperatureSupportCached(session, targetGpu, targetUniqueId, cancellationToken, out error))
+                        {
+                            result = false;
+                        }
+                        else if (!TryGetCurrentMetricsAndReadTemperature(session, services, targetGpu, cancellationToken, out reading, out error))
+                        {
                             result = false;
                         }
                         else
                         {
-                            cancellationToken.ThrowIfCancellationRequested();
-
-                            // Check temperature support using cached metricsSupport (pass known uniqueId)
-                            int tempResult = session.IsTemperatureSupportedAndCache(targetGpu, targetUniqueId, out bool tempSupported, cancellationToken);
-                            if (tempResult != 0)
-                            {
-                                error = $"Failed to check GPU temperature support. Result code: {tempResult}";
-                                Logger.LogWarn($"ADLX TryReadTemperature: {error}");
-                                result = false;
-                            }
-                            else if (!tempSupported)
-                            {
-                                error = "GPU temperature monitoring is not supported.";
-                                Logger.LogWarn($"ADLX TryReadTemperature: {error}");
-                                result = false;
-                            }
-                            else
-                            {
-                                cancellationToken.ThrowIfCancellationRequested();
-
-                                // Get current metrics for this read (not cached)
-                                if (session.GetCurrentGpuMetrics(services, targetGpu, out metrics) != 0 || metrics == IntPtr.Zero)
-                                {
-                                    error = "Failed to get current GPU metrics.";
-                                    Logger.LogWarn($"ADLX TryReadTemperature: {error}");
-                                    result = false;
-                                }
-                                else
-                                {
-                                    cancellationToken.ThrowIfCancellationRequested();
-
-                                    if (session.GetGpuTemperature(metrics, out double celsius) != 0)
-                                    {
-                                        error = "Failed to get GPU temperature reading.";
-                                        Logger.LogWarn($"ADLX TryReadTemperature: {error}");
-                                        result = false;
-                                    }
-                                    else if (double.IsNaN(celsius) || double.IsInfinity(celsius))
-                                    {
-                                        error = "GPU temperature is NaN or Infinity.";
-                                        Logger.LogWarn($"ADLX TryReadTemperature: {error}");
-                                        result = false;
-                                    }
-                                    else
-                                    {
-                                        reading = new TemperatureReading(celsius, SensorName, DateTimeOffset.UtcNow);
-                                        result = true;
-                                    }
-                                }
-                            }
+                            result = true;
                         }
                     }
                     finally
                     {
-                        // Only release metrics (acquired per-read)
-                        session.ReleaseInterface(ref metrics);
-                        // Do NOT release services (cached in session)
                         // Do NOT release targetGpu if it's cached
                         if (!gpuIsCached)
                         {
@@ -485,6 +493,91 @@ namespace BlackIceGPUTemp.Monitoring.Providers.Amd
             }
 
             return result;
+        }
+
+        private bool TryFindTargetGpu(AdlxSession session, int targetUniqueId, CancellationToken cancellationToken, out IntPtr targetGpu, out bool gpuIsCached, out string? error)
+        {
+            targetGpu = FindGpuByUniqueId(session, targetUniqueId, cancellationToken, out gpuIsCached);
+            if (targetGpu == IntPtr.Zero)
+            {
+                error = $"GPU with unique ID {targetUniqueId} not found.";
+                Logger.LogWarn($"ADLX TryReadTemperature: {error}");
+                return false;
+            }
+            error = null;
+            return true;
+        }
+
+        private bool TryGetPerformanceMonitoringServices(AdlxSession session, out IntPtr services, out string? error)
+        {
+            if (session.GetPerformanceMonitoringServices(out services) != 0 || services == IntPtr.Zero)
+            {
+                error = "Failed to get performance monitoring services.";
+                Logger.LogWarn($"ADLX TryReadTemperature: {error}");
+                return false;
+            }
+            error = null;
+            return true;
+        }
+
+        private bool TryCheckTemperatureSupportCached(AdlxSession session, IntPtr targetGpu, int targetUniqueId, CancellationToken cancellationToken, out string? error)
+        {
+            int tempResult = session.IsTemperatureSupportedAndCache(targetGpu, targetUniqueId, out bool tempSupported, cancellationToken);
+            if (tempResult != 0)
+            {
+                error = $"Failed to check GPU temperature support. Result code: {tempResult}";
+                Logger.LogWarn($"ADLX TryReadTemperature: {error}");
+                return false;
+            }
+            if (!tempSupported)
+            {
+                error = "GPU temperature monitoring is not supported.";
+                Logger.LogWarn($"ADLX TryReadTemperature: {error}");
+                return false;
+            }
+            error = null;
+            return true;
+        }
+
+        private bool TryGetCurrentMetricsAndReadTemperature(AdlxSession session, IntPtr services, IntPtr targetGpu, CancellationToken cancellationToken, out TemperatureReading? reading, out string? error)
+        {
+            reading = null;
+
+            cancellationToken.ThrowIfCancellationRequested();
+
+            IntPtr metrics = IntPtr.Zero;
+            try
+            {
+                if (session.GetCurrentGpuMetrics(services, targetGpu, out metrics) != 0 || metrics == IntPtr.Zero)
+                {
+                    error = "Failed to get current GPU metrics.";
+                    Logger.LogWarn($"ADLX TryReadTemperature: {error}");
+                    return false;
+                }
+
+                cancellationToken.ThrowIfCancellationRequested();
+
+                if (session.GetGpuTemperature(metrics, out double celsius) != 0)
+                {
+                    error = "Failed to get GPU temperature reading.";
+                    Logger.LogWarn($"ADLX TryReadTemperature: {error}");
+                    return false;
+                }
+                if (double.IsNaN(celsius) || double.IsInfinity(celsius))
+                {
+                    error = "GPU temperature is NaN or Infinity.";
+                    Logger.LogWarn($"ADLX TryReadTemperature: {error}");
+                    return false;
+                }
+
+                reading = new TemperatureReading(celsius, SensorName, DateTimeOffset.UtcNow);
+                error = null;
+                return true;
+            }
+            finally
+            {
+                session.ReleaseInterface(ref metrics);
+            }
         }
 
         private AdlxSession? TryCreateSession(out string? error)
