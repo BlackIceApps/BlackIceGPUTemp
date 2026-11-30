@@ -110,7 +110,7 @@ namespace BlackIceGPUTemp.Tray
             var aboutItem = new ToolStripMenuItem("About");
             aboutItem.Click += (_, _) =>
             {
-                using (var aboutForm = new AboutForm())
+                using (var aboutForm = new AboutForm(Theme))
                 {
                     aboutForm.ShowDialog(this);
                 }

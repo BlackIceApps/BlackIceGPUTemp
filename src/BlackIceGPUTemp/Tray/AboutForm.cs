@@ -4,13 +4,18 @@ using System.Drawing;
 using System.Reflection;
 using System.Windows.Forms;
 using BlackIceGPUTemp.Logging;
+using BlackIceGPUTemp.Settings;
 
 namespace BlackIceGPUTemp.Tray
 {
     internal sealed class AboutForm : Form
     {
-        public AboutForm()
+        private readonly TemperatureHistoryTheme _theme;
+
+        public AboutForm(TemperatureHistoryTheme theme = TemperatureHistoryTheme.Light)
         {
+            _theme = theme;
+
             Text = "About Black Ice GPU Temp";
             FormBorderStyle = FormBorderStyle.FixedDialog;
             MaximizeBox = false;
@@ -86,6 +91,8 @@ namespace BlackIceGPUTemp.Tray
 
             Controls.Add(layout);
 
+            ApplyTheme();
+
             try
             {
                 const string resourceName = "BlackIceGPUTemp.BlackIceGPUTempIcon.ico";
@@ -99,6 +106,67 @@ namespace BlackIceGPUTemp.Tray
             }
             catch
             {
+            }
+        }
+
+        private void ApplyTheme()
+        {
+            Color backColor;
+            Color textColor;
+            Color linkColor;
+
+            if (_theme == TemperatureHistoryTheme.Dark)
+            {
+                backColor = ColorTranslator.FromHtml("#1E1E1E");
+                textColor = ColorTranslator.FromHtml("#D4D4D4");
+                linkColor = ColorTranslator.FromHtml("#9CDCFE");
+            }
+            else
+            {
+                backColor = SystemColors.Window;
+                textColor = SystemColors.WindowText;
+                linkColor = SystemColors.HotTrack;
+            }
+
+            BackColor = backColor;
+            ForeColor = textColor;
+
+            foreach (Control control in Controls)
+            {
+                ApplyThemeToControl(control, backColor, textColor, linkColor);
+            }
+        }
+
+        private void ApplyThemeToControl(Control control, Color backColor, Color textColor, Color linkColor)
+        {
+            if (control is Label label)
+            {
+                label.BackColor = backColor;
+                label.ForeColor = textColor;
+            }
+            else if (control is LinkLabel linkLabel)
+            {
+                linkLabel.BackColor = backColor;
+                linkLabel.LinkColor = linkColor;
+                linkLabel.ActiveLinkColor = linkColor;
+                linkLabel.VisitedLinkColor = linkColor;
+            }
+            else if (control is TableLayoutPanel panel)
+            {
+                panel.BackColor = backColor;
+                foreach (Control child in panel.Controls)
+                {
+                    ApplyThemeToControl(child, backColor, textColor, linkColor);
+                }
+            }
+            else
+            {
+                control.BackColor = backColor;
+                control.ForeColor = textColor;
+                foreach (Control child in control.Controls)
+                {
+                    ApplyThemeToControl(child, backColor, textColor, linkColor);
+                }
             }
         }
 
