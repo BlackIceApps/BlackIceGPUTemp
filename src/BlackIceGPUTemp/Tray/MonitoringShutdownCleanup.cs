@@ -98,6 +98,14 @@ namespace BlackIceGPUTemp.Tray
             if (lifecycleToDisconnect != null && waitForIdleSucceeded)
             {
                 SafeExecute(13, "Disconnect provider", () => lifecycleToDisconnect.Disconnect());
+
+                // If the lifecycle implements IDisposable, call Dispose as a separate step
+                // to ensure terminal cleanup of any pending resources
+                var disposableLifecycle = lifecycleToDisconnect as IDisposable;
+                if (disposableLifecycle != null)
+                {
+                    SafeExecute(14, "Dispose provider", () => disposableLifecycle.Dispose());
+                }
             }
         }
 

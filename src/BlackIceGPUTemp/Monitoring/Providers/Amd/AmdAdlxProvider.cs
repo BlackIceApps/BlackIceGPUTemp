@@ -10,7 +10,7 @@ using BlackIceGPUTemp.Monitoring.Providers.Amd.Native;
 
 namespace BlackIceGPUTemp.Monitoring.Providers.Amd
 {
-    public sealed class AmdAdlxProvider : IGpuProvider, IGpuTemperatureReader, IGpuProviderLifecycle
+    public sealed class AmdAdlxProvider : IGpuProvider, IGpuTemperatureReader, IGpuProviderLifecycle, IDisposable
     {
         private const string ProviderId = "amd-adlx";
         private const string DeviceIdPrefix = "amd-adlx:";
@@ -19,6 +19,7 @@ namespace BlackIceGPUTemp.Monitoring.Providers.Amd
         private readonly Func<IAdlxNative> _nativeFactory;
         private AdlxSession? _activeSession;
         private bool _disconnected;
+        private bool _disposed;
         private readonly object _lock = new object();
         private readonly AdlxPendingCleanup _pendingCleanup = new AdlxPendingCleanup();
 
@@ -35,6 +36,13 @@ namespace BlackIceGPUTemp.Monitoring.Providers.Amd
             lock (_lock)
             {
                 error = null;
+
+                // Provider has been disposed - cannot reconnect
+                if (_disposed)
+                {
+                    error = "Provider has been disposed and cannot be reconnected.";
+                    return false;
+                }
 
                 // Idempotent: already connected
                 if (_activeSession != null && !_activeSession.IsDisposed)
@@ -85,6 +93,47 @@ namespace BlackIceGPUTemp.Monitoring.Providers.Amd
                             session.PendingDisposeNative,
                             session.PendingDisposeDisposable);
                     }
+                }
+            }
+        }
+
+        public void Dispose()
+        {
+            lock (_lock)
+            {
+                if (_disposed)
+                {
+                    return;
+                }
+
+                _disposed = true;
+
+                var session = _activeSession;
+                _activeSession = null;
+
+                try
+                {
+                    if (session != null)
+                    {
+                        try
+                        {
+                            session.Dispose();
+                        }
+                        finally
+                        {
+                            // Capture any pending state for final cleanup
+                            _pendingCleanup.CaptureFromSession(
+                                session.PendingNative,
+                                session.PendingDisposable,
+                                session.PendingDisposeNative,
+                                session.PendingDisposeDisposable);
+                        }
+                    }
+                }
+                finally
+                {
+                    // Ensure final attempt to dispose pending resources
+                    _pendingCleanup.Dispose();
                 }
             }
         }
@@ -615,6 +664,13 @@ namespace BlackIceGPUTemp.Monitoring.Providers.Amd
             if (_disconnected)
             {
                 error = "Provider has been disconnected. Call Connect() to reinitialize.";
+                return null;
+            }
+
+            // If disposed, do not auto-recreate session
+            if (_disposed)
+            {
+                error = "Provider has been disposed and cannot be reconnected.";
                 return null;
             }
 

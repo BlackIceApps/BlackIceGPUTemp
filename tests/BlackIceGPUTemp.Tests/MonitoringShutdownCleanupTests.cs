@@ -46,6 +46,58 @@ namespace BlackIceGPUTemp.Tests
             }
         }
 
+        private sealed class FakeDisposableLifecycle : IGpuProviderLifecycle, IDisposable
+        {
+            private int _connectCallCount;
+            private int _disconnectCallCount;
+            private int _disposeCallCount;
+            private readonly Action? _disconnectCallback;
+            private readonly Action? _disposeCallback;
+            private readonly Exception? _disconnectException;
+            private readonly Exception? _disposeException;
+
+            public int ConnectCallCount => _connectCallCount;
+            public int DisconnectCallCount => _disconnectCallCount;
+            public int DisposeCallCount => _disposeCallCount;
+            public bool ConnectResult { get; set; } = true;
+            public string? ConnectError { get; set; }
+
+            public FakeDisposableLifecycle(Action? disconnectCallback = null, Action? disposeCallback = null, Exception? disconnectException = null, Exception? disposeException = null)
+            {
+                _disconnectCallback = disconnectCallback;
+                _disposeCallback = disposeCallback;
+                _disconnectException = disconnectException;
+                _disposeException = disposeException;
+            }
+
+            public bool Connect(out string? error)
+            {
+                _connectCallCount++;
+                error = ConnectError;
+                return ConnectResult;
+            }
+
+            public void Disconnect()
+            {
+                _disconnectCallCount++;
+                _disconnectCallback?.Invoke();
+                if (_disconnectException != null)
+                {
+                    throw _disconnectException;
+                }
+            }
+
+            public void Dispose()
+            {
+                _disposeCallCount++;
+                _disposeCallback?.Invoke();
+                if (_disposeException != null)
+                {
+                    throw _disposeException;
+                }
+            }
+        }
+
         [Fact]
         public void Execute_AllStepsCalledInCorrectOrder()
         {
@@ -387,6 +439,152 @@ namespace BlackIceGPUTemp.Tests
             {
                 Assert.Equal(1, lifecycle.DisconnectCallCount);
             }
+        }
+
+        [Fact]
+        public void Execute_DisposableLifecycle_DisconnectThenDisposeCalled()
+        {
+            var executionOrder = new List<int>();
+            var lifecycle = new FakeDisposableLifecycle(
+                disconnectCallback: () => executionOrder.Add(13),
+                disposeCallback: () => executionOrder.Add(14));
+
+            var cleanup = new MonitoringShutdownCleanup(
+                stopTimer: () => executionOrder.Add(1),
+                stopAndTakeLifecycle: () => { executionOrder.Add(2); return lifecycle; },
+                stopExecutor: () => executionOrder.Add(3),
+                cancelTokenSource: () => executionOrder.Add(4),
+                waitForIdle: () => executionOrder.Add(5),
+                disposeTokenSource: () => executionOrder.Add(6),
+                disposeTimer: () => executionOrder.Add(7),
+                hideNotifyIcon: () => executionOrder.Add(8),
+                disposeNotifyIcon: () => executionOrder.Add(9),
+                disposeCurrentIcon: () => executionOrder.Add(10),
+                disposeTemperatureHistoryForm: () => executionOrder.Add(11),
+                disposeUiDispatcher: () => executionOrder.Add(12));
+
+            cleanup.Execute();
+
+            Assert.Equal(new[] { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14 }, executionOrder);
+            Assert.Equal(1, lifecycle.DisconnectCallCount);
+            Assert.Equal(1, lifecycle.DisposeCallCount);
+            // Dispose called after Disconnect
+            Assert.True(executionOrder.IndexOf(13) < executionOrder.IndexOf(14));
+        }
+
+        [Fact]
+        public void Execute_NonDisposableLifecycle_OnlyDisconnectCalled()
+        {
+            var executionOrder = new List<int>();
+            var lifecycle = new FakeLifecycle(disconnectCallback: () => executionOrder.Add(13));
+
+            var cleanup = new MonitoringShutdownCleanup(
+                stopTimer: () => executionOrder.Add(1),
+                stopAndTakeLifecycle: () => { executionOrder.Add(2); return lifecycle; },
+                stopExecutor: () => executionOrder.Add(3),
+                cancelTokenSource: () => executionOrder.Add(4),
+                waitForIdle: () => executionOrder.Add(5),
+                disposeTokenSource: () => executionOrder.Add(6),
+                disposeTimer: () => executionOrder.Add(7),
+                hideNotifyIcon: () => executionOrder.Add(8),
+                disposeNotifyIcon: () => executionOrder.Add(9),
+                disposeCurrentIcon: () => executionOrder.Add(10),
+                disposeTemperatureHistoryForm: () => executionOrder.Add(11),
+                disposeUiDispatcher: () => executionOrder.Add(12));
+
+            cleanup.Execute();
+
+            Assert.Equal(new[] { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13 }, executionOrder);
+            Assert.Equal(1, lifecycle.DisconnectCallCount);
+        }
+
+        [Fact]
+        public void Execute_DisconnectThrows_DisposeStillCalled()
+        {
+            var executionOrder = new List<int>();
+            var lifecycle = new FakeDisposableLifecycle(
+                disconnectCallback: () => executionOrder.Add(13),
+                disposeCallback: () => executionOrder.Add(14),
+                disconnectException: new InvalidOperationException("Disconnect failed"));
+
+            var cleanup = new MonitoringShutdownCleanup(
+                stopTimer: () => executionOrder.Add(1),
+                stopAndTakeLifecycle: () => { executionOrder.Add(2); return lifecycle; },
+                stopExecutor: () => executionOrder.Add(3),
+                cancelTokenSource: () => executionOrder.Add(4),
+                waitForIdle: () => executionOrder.Add(5),
+                disposeTokenSource: () => executionOrder.Add(6),
+                disposeTimer: () => executionOrder.Add(7),
+                hideNotifyIcon: () => executionOrder.Add(8),
+                disposeNotifyIcon: () => executionOrder.Add(9),
+                disposeCurrentIcon: () => executionOrder.Add(10),
+                disposeTemperatureHistoryForm: () => executionOrder.Add(11),
+                disposeUiDispatcher: () => executionOrder.Add(12));
+
+            cleanup.Execute();
+
+            Assert.Equal(new[] { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14 }, executionOrder);
+            Assert.Equal(1, lifecycle.DisconnectCallCount);
+            Assert.Equal(1, lifecycle.DisposeCallCount);
+        }
+
+        [Fact]
+        public void Execute_DisposeThrows_CleanupContinues()
+        {
+            var executionOrder = new List<int>();
+            var lifecycle = new FakeDisposableLifecycle(
+                disconnectCallback: () => executionOrder.Add(13),
+                disposeCallback: () => executionOrder.Add(14),
+                disposeException: new InvalidOperationException("Dispose failed"));
+
+            var cleanup = new MonitoringShutdownCleanup(
+                stopTimer: () => executionOrder.Add(1),
+                stopAndTakeLifecycle: () => { executionOrder.Add(2); return lifecycle; },
+                stopExecutor: () => executionOrder.Add(3),
+                cancelTokenSource: () => executionOrder.Add(4),
+                waitForIdle: () => executionOrder.Add(5),
+                disposeTokenSource: () => executionOrder.Add(6),
+                disposeTimer: () => executionOrder.Add(7),
+                hideNotifyIcon: () => executionOrder.Add(8),
+                disposeNotifyIcon: () => executionOrder.Add(9),
+                disposeCurrentIcon: () => executionOrder.Add(10),
+                disposeTemperatureHistoryForm: () => executionOrder.Add(11),
+                disposeUiDispatcher: () => executionOrder.Add(12));
+
+            cleanup.Execute();
+
+            Assert.Equal(new[] { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14 }, executionOrder);
+            Assert.Equal(1, lifecycle.DisconnectCallCount);
+            Assert.Equal(1, lifecycle.DisposeCallCount);
+        }
+
+        [Fact]
+        public void Execute_WaitForIdleFails_NoDisconnectOrDisposeCalled()
+        {
+            var executionOrder = new List<int>();
+            var lifecycle = new FakeDisposableLifecycle(
+                disconnectCallback: () => executionOrder.Add(13),
+                disposeCallback: () => executionOrder.Add(14));
+
+            var cleanup = new MonitoringShutdownCleanup(
+                stopTimer: () => executionOrder.Add(1),
+                stopAndTakeLifecycle: () => { executionOrder.Add(2); return lifecycle; },
+                stopExecutor: () => executionOrder.Add(3),
+                cancelTokenSource: () => executionOrder.Add(4),
+                waitForIdle: () => { executionOrder.Add(5); throw new InvalidOperationException("WaitForIdle failed"); },
+                disposeTokenSource: () => executionOrder.Add(6),
+                disposeTimer: () => executionOrder.Add(7),
+                hideNotifyIcon: () => executionOrder.Add(8),
+                disposeNotifyIcon: () => executionOrder.Add(9),
+                disposeCurrentIcon: () => executionOrder.Add(10),
+                disposeTemperatureHistoryForm: () => executionOrder.Add(11),
+                disposeUiDispatcher: () => executionOrder.Add(12));
+
+            cleanup.Execute();
+
+            Assert.Equal(new[] { 1, 2, 3, 4, 5, 7, 8, 9, 10, 11 }, executionOrder);
+            Assert.Equal(0, lifecycle.DisconnectCallCount);
+            Assert.Equal(0, lifecycle.DisposeCallCount);
         }
     }
 }
