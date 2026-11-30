@@ -11,10 +11,14 @@ namespace BlackIceGPUTemp.Tray
     internal sealed class AboutForm : Form
     {
         private readonly TemperatureHistoryTheme _theme;
+        private readonly Font _fontRegular10;
+        private readonly Font _fontBold16;
 
         public AboutForm(TemperatureHistoryTheme theme = TemperatureHistoryTheme.Light)
         {
             _theme = theme;
+            _fontRegular10 = new Font("Segoe UI", 10f, FontStyle.Regular, GraphicsUnit.Point);
+            _fontBold16 = new Font("Segoe UI", 16f, FontStyle.Bold, GraphicsUnit.Point);
 
             Text = "About Black Ice GPU Temp";
             FormBorderStyle = FormBorderStyle.FixedDialog;
@@ -22,9 +26,10 @@ namespace BlackIceGPUTemp.Tray
             MinimizeBox = false;
             StartPosition = FormStartPosition.CenterParent;
             ShowInTaskbar = false;
-            Size = new System.Drawing.Size(360, 220);
+            Size = new System.Drawing.Size(420, 270);
             MinimumSize = Size;
             MaximumSize = Size;
+            Font = _fontRegular10;
 
             var assembly = Assembly.GetExecutingAssembly();
 
@@ -35,7 +40,7 @@ namespace BlackIceGPUTemp.Tray
             var layout = new TableLayoutPanel
             {
                 Dock = DockStyle.Fill,
-                Padding = new Padding(20),
+                Padding = new Padding(24),
                 ColumnCount = 1,
                 RowCount = 5,
                 AutoSize = true
@@ -49,39 +54,43 @@ namespace BlackIceGPUTemp.Tray
             var nameLabel = new Label
             {
                 Text = "Black Ice GPU Temp",
-                Font = new Font(FontFamily.GenericSansSerif, 14, FontStyle.Bold),
+                Font = _fontBold16,
                 AutoSize = true,
-                Margin = new Padding(0, 0, 0, 4)
+                Margin = new Padding(0, 0, 0, 8)
             };
             layout.Controls.Add(nameLabel, 0, 0);
 
             var versionLabel = new Label
             {
                 Text = $"Version {version}",
+                Font = _fontRegular10,
                 AutoSize = true,
-                Margin = new Padding(0, 0, 0, 8)
+                Margin = new Padding(0, 0, 0, 12)
             };
             layout.Controls.Add(versionLabel, 0, 1);
 
             var descLabel = new Label
             {
                 Text = description,
+                Font = _fontRegular10,
                 AutoSize = true,
-                Margin = new Padding(0, 0, 0, 8)
+                Margin = new Padding(0, 0, 0, 12)
             };
             layout.Controls.Add(descLabel, 0, 2);
 
             var licenseLabel = new Label
             {
                 Text = license,
+                Font = _fontRegular10,
                 AutoSize = true,
-                Margin = new Padding(0, 0, 0, 12)
+                Margin = new Padding(0, 0, 0, 16)
             };
             layout.Controls.Add(licenseLabel, 0, 3);
 
             var linkLabel = new LinkLabel
             {
                 Text = "GitHub repository",
+                Font = _fontRegular10,
                 AutoSize = true,
                 LinkArea = new LinkArea(0, 17),
                 Margin = new Padding(0, 0, 0, 0)
@@ -107,6 +116,16 @@ namespace BlackIceGPUTemp.Tray
             catch
             {
             }
+        }
+
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing)
+            {
+                _fontRegular10?.Dispose();
+                _fontBold16?.Dispose();
+            }
+            base.Dispose(disposing);
         }
 
         private void ApplyTheme()
