@@ -1,0 +1,137 @@
+using System;
+using System.Diagnostics;
+using System.Reflection;
+using System.Windows.Forms;
+using BlackIceGPUTemp.Logging;
+
+namespace BlackIceGPUTemp.Tray
+{
+    internal sealed class AboutForm : Form
+    {
+        public AboutForm()
+        {
+            Text = "About Black Ice GPU Temp";
+            FormBorderStyle = FormBorderStyle.FixedDialog;
+            MaximizeBox = false;
+            MinimizeBox = false;
+            StartPosition = FormStartPosition.CenterParent;
+            ShowInTaskbar = false;
+            Size = new System.Drawing.Size(360, 220);
+            MinimumSize = Size;
+            MaximumSize = Size;
+
+            var assembly = Assembly.GetExecutingAssembly();
+
+            string version = GetVersion(assembly);
+            string description = "GPU temperature monitoring for Windows";
+            string license = "Licensed under the MIT License";
+
+            var layout = new TableLayoutPanel
+            {
+                Dock = DockStyle.Fill,
+                Padding = new Padding(20),
+                ColumnCount = 1,
+                RowCount = 5,
+                AutoSize = true
+            };
+            layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+            layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+            layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+            layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+            layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100f));
+
+            var nameLabel = new Label
+            {
+                Text = "Black Ice GPU Temp",
+                Font = new Font(FontFamily.GenericSansSerif, 14, FontStyle.Bold),
+                AutoSize = true,
+                Margin = new Padding(0, 0, 0, 4)
+            };
+            layout.Controls.Add(nameLabel, 0, 0);
+
+            var versionLabel = new Label
+            {
+                Text = $"Version {version}",
+                AutoSize = true,
+                Margin = new Padding(0, 0, 0, 8)
+            };
+            layout.Controls.Add(versionLabel, 0, 1);
+
+            var descLabel = new Label
+            {
+                Text = description,
+                AutoSize = true,
+                Margin = new Padding(0, 0, 0, 8)
+            };
+            layout.Controls.Add(descLabel, 0, 2);
+
+            var licenseLabel = new Label
+            {
+                Text = license,
+                AutoSize = true,
+                Margin = new Padding(0, 0, 0, 12)
+            };
+            layout.Controls.Add(licenseLabel, 0, 3);
+
+            var linkLabel = new LinkLabel
+            {
+                Text = "GitHub repository",
+                AutoSize = true,
+                LinkArea = new LinkArea(0, 17),
+                Margin = new Padding(0, 0, 0, 0)
+            };
+            linkLabel.LinkClicked += OnLinkClicked;
+            layout.Controls.Add(linkLabel, 0, 4);
+
+            Controls.Add(layout);
+
+            try
+            {
+                const string resourceName = "BlackIceGPUTemp.BlackIceGPUTempIcon.ico";
+                using (var stream = assembly.GetManifestResourceStream(resourceName))
+                {
+                    if (stream != null)
+                    {
+                        Icon = new Icon(stream);
+                    }
+                }
+            }
+            catch
+            {
+            }
+        }
+
+        private static string GetVersion(Assembly assembly)
+        {
+            var informationalVersion = assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>();
+            if (informationalVersion != null && !string.IsNullOrEmpty(informationalVersion.InformationalVersion))
+            {
+                return informationalVersion.InformationalVersion;
+            }
+            return assembly.GetName().Version?.ToString() ?? "Unknown";
+        }
+
+        private void OnLinkClicked(object? sender, LinkLabelLinkClickedEventArgs e)
+        {
+            try
+            {
+                var psi = new ProcessStartInfo
+                {
+                    FileName = "https://github.com/BlackIceApps/BlackIceGPUTemp",
+                    UseShellExecute = true,
+                    Verb = "open"
+                };
+                Process.Start(psi);
+            }
+            catch (Exception ex)
+            {
+                Logger.LogError("Failed to open GitHub repository link", ex);
+                MessageBox.Show(
+                    $"Failed to open link: {ex.Message}",
+                    "Black Ice GPU Temp",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error);
+            }
+        }
+    }
+}

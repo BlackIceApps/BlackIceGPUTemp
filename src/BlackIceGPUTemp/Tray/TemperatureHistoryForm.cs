@@ -106,7 +106,17 @@ namespace BlackIceGPUTemp.Tray
 
             _menuStrip.Items.Add(optionsMenu);
 
-            _menuStrip.Items.Add(new ToolStripMenuItem("Help"));
+            var helpMenu = new ToolStripMenuItem("Help");
+            var aboutItem = new ToolStripMenuItem("About");
+            aboutItem.Click += (_, _) =>
+            {
+                using (var aboutForm = new AboutForm())
+                {
+                    aboutForm.ShowDialog(this);
+                }
+            };
+            helpMenu.DropDownItems.Add(aboutItem);
+            _menuStrip.Items.Add(helpMenu);
             Controls.Add(_menuStrip);
 
             _palette = ThemePalette.GetDefault(_theme);
