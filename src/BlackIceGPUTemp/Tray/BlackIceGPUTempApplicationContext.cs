@@ -92,6 +92,7 @@ namespace BlackIceGPUTemp.Tray
             _temperatureHistoryForm.ThemeChanged += OnTemperatureHistoryThemeChanged;
             _temperatureHistoryForm.ExitRequested += (_, _) => ExitThread();
             _temperatureHistoryForm.StartupToggleRequested += OnStartupToggleRequested;
+            _temperatureHistoryForm.StartMinimizedToggleRequested += OnStartMinimizedToggleRequested;
 
             try
             {
@@ -114,6 +115,23 @@ namespace BlackIceGPUTemp.Tray
                             MessageBoxIcon.Warning);
                     }
                 });
+            }
+
+            bool startMinimized;
+            try
+            {
+                startMinimized = _iconTextColorStore.LoadStartMinimized();
+            }
+            catch (Exception ex)
+            {
+                Logger.LogWarn($"Failed to load StartMinimized setting, defaulting to false: {ex.Message}");
+                startMinimized = false;
+            }
+            _temperatureHistoryForm.SetStartMinimizedChecked(startMinimized);
+
+            if (!startMinimized)
+            {
+                _temperatureHistoryForm.Show();
             }
 
             var initToken = _cancellationTokenSource.Token;
@@ -227,6 +245,30 @@ namespace BlackIceGPUTemp.Tray
                         _temperatureHistoryForm.SetStartupChecked(!enabled);
                         MessageBox.Show(
                             $"Failed to {(enabled ? "enable" : "disable")} autostart: {ex.Message}",
+                            "Black Ice GPU Temp",
+                            MessageBoxButtons.OK,
+                            MessageBoxIcon.Error);
+                    }
+                });
+            }
+        }
+
+        private void OnStartMinimizedToggleRequested(bool enabled)
+        {
+            try
+            {
+                _iconTextColorStore.SaveStartMinimized(enabled);
+            }
+            catch (Exception ex)
+            {
+                Logger.LogError($"Failed to save StartMinimized setting", ex);
+                InvokeOnUiThreadSync(() =>
+                {
+                    if (!_shutdownState.IsDisposing)
+                    {
+                        _temperatureHistoryForm.SetStartMinimizedChecked(!enabled);
+                        MessageBox.Show(
+                            $"Failed to save Start minimized setting: {ex.Message}",
                             "Black Ice GPU Temp",
                             MessageBoxButtons.OK,
                             MessageBoxIcon.Error);

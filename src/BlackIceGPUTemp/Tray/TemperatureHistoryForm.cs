@@ -47,10 +47,12 @@ namespace BlackIceGPUTemp.Tray
         private Rectangle _themeIconRect;
         private MenuStrip _menuStrip;
         private ToolStripMenuItem _startupMenuItem;
+        private ToolStripMenuItem _startMinimizedMenuItem;
 
         public event EventHandler? ThemeChanged;
         public event EventHandler? ExitRequested;
         public event Action<bool>? StartupToggleRequested;
+        public event Action<bool>? StartMinimizedToggleRequested;
 
         public TemperatureHistoryForm(TemperatureHistoryBuffer historyBuffer)
         {
@@ -90,6 +92,12 @@ namespace BlackIceGPUTemp.Tray
             _startupMenuItem.CheckOnClick = true;
             _startupMenuItem.Click += (_, _) => StartupToggleRequested?.Invoke(_startupMenuItem.Checked);
             optionsMenu.DropDownItems.Add(_startupMenuItem);
+
+            _startMinimizedMenuItem = new ToolStripMenuItem("Start minimized");
+            _startMinimizedMenuItem.CheckOnClick = true;
+            _startMinimizedMenuItem.Click += (_, _) => StartMinimizedToggleRequested?.Invoke(_startMinimizedMenuItem.Checked);
+            optionsMenu.DropDownItems.Add(_startMinimizedMenuItem);
+
             _menuStrip.Items.Add(optionsMenu);
 
             _menuStrip.Items.Add(new ToolStripMenuItem("Help"));
@@ -226,6 +234,14 @@ namespace BlackIceGPUTemp.Tray
             if (_startupMenuItem != null)
             {
                 _startupMenuItem.Enabled = enabled;
+            }
+        }
+
+        internal void SetStartMinimizedChecked(bool enabled)
+        {
+            if (_startMinimizedMenuItem != null && _startMinimizedMenuItem.Checked != enabled)
+            {
+                _startMinimizedMenuItem.Checked = enabled;
             }
         }
 

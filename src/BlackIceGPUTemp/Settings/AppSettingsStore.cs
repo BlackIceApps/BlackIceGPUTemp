@@ -3,6 +3,7 @@ using System.Drawing;
 using System.IO;
 using System.Runtime.Serialization;
 using System.Runtime.Serialization.Json;
+using System.Threading;
 using BlackIceGPUTemp.Logging;
 
 namespace BlackIceGPUTemp.Settings
@@ -10,6 +11,7 @@ namespace BlackIceGPUTemp.Settings
     internal sealed class AppSettingsStore
     {
         private readonly string _settingsFilePath;
+        private readonly object _settingsLock = new object();
 
         public AppSettingsStore(string? settingsFilePath = null)
         {
@@ -74,17 +76,10 @@ namespace BlackIceGPUTemp.Settings
 
         public void SaveIconTextColor(Color color)
         {
-            try
+            UpdateSettings(data =>
             {
-                SettingsData data = LoadSettingsDataOrDefault();
                 data.IconTextColor = ColorToHex(color);
-
-                WriteSettingsAtomically(data);
-            }
-            catch (Exception ex)
-            {
-                Logger.LogError($"Failed to save icon text color settings: {ex.Message}", ex);
-            }
+            });
         }
 
         public TemperatureHistoryTheme LoadTemperatureHistoryTheme()
@@ -140,21 +135,74 @@ namespace BlackIceGPUTemp.Settings
 
         public void SaveTemperatureHistoryTheme(TemperatureHistoryTheme theme)
         {
-            try
+            UpdateSettings(data =>
             {
                 if (!Enum.IsDefined(typeof(TemperatureHistoryTheme), theme))
                 {
                     theme = TemperatureHistoryTheme.Light;
                 }
 
-                SettingsData data = LoadSettingsDataOrDefault();
                 data.TemperatureHistoryTheme = theme.ToString();
+            });
+        }
 
-                WriteSettingsAtomically(data);
+        public bool LoadStartMinimized()
+        {
+            try
+            {
+                using (var stream = File.OpenRead(_settingsFilePath))
+                {
+                    var serializer = new DataContractJsonSerializer(typeof(SettingsData));
+                    var data = (SettingsData?)serializer.ReadObject(stream);
+
+                    if (data == null)
+                    {
+                        return false;
+                    }
+
+                    return data.StartMinimized;
+                }
+            }
+            catch (FileNotFoundException)
+            {
+                // Intentionally swallow: settings file not found is expected on first run
+                return false;
+            }
+            catch (DirectoryNotFoundException)
+            {
+                // Intentionally swallow: settings directory not found is expected on first run
+                return false;
             }
             catch (Exception ex)
             {
-                Logger.LogError($"Failed to save temperature history theme settings: {ex.Message}", ex);
+                Logger.LogWarn($"Failed to load StartMinimized setting: {ex.Message}");
+                return false;
+            }
+        }
+
+        public void SaveStartMinimized(bool startMinimized)
+        {
+            UpdateSettings(data =>
+            {
+                data.StartMinimized = startMinimized;
+            });
+        }
+
+        private void UpdateSettings(Action<SettingsData> updateAction)
+        {
+            lock (_settingsLock)
+            {
+                try
+                {
+                    SettingsData data = LoadSettingsDataOrDefault();
+                    updateAction(data);
+                    WriteSettingsAtomically(data);
+                }
+                catch (Exception ex)
+                {
+                    Logger.LogError($"Failed to save settings: {ex.Message}", ex);
+                    throw;
+                }
             }
         }
 
@@ -237,7 +285,8 @@ namespace BlackIceGPUTemp.Settings
             return new SettingsData
             {
                 IconTextColor = ColorToHex(Color.White),
-                TemperatureHistoryTheme = TemperatureHistoryTheme.Light.ToString()
+                TemperatureHistoryTheme = TemperatureHistoryTheme.Light.ToString(),
+                StartMinimized = false
             };
         }
 
@@ -291,6 +340,9 @@ namespace BlackIceGPUTemp.Settings
 
             [DataMember(Name = "TemperatureHistoryTheme", EmitDefaultValue = false)]
             public string? TemperatureHistoryTheme { get; set; }
+
+            [DataMember(Name = "StartMinimized", EmitDefaultValue = false)]
+            public bool StartMinimized { get; set; }
         }
     }
 }
