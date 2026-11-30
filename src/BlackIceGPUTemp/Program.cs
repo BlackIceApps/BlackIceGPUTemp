@@ -1,5 +1,6 @@
 using System;
 using System.Threading;
+using System.Threading.Tasks;
 using System.Windows.Forms;
 using BlackIceGPUTemp.Logging;
 using BlackIceGPUTemp.Monitoring;
@@ -72,6 +73,21 @@ namespace BlackIceGPUTemp
                 }
                 catch
                 {
+                }
+            };
+
+            TaskScheduler.UnobservedTaskException += (sender, args) =>
+            {
+                try
+                {
+                    Logger.LogError("Unobserved task exception", args.Exception);
+                }
+                catch
+                {
+                }
+                finally
+                {
+                    args.SetObserved();
                 }
             };
         }
