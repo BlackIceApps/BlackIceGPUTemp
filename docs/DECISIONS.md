@@ -104,6 +104,18 @@ These paths are mutually exclusive for a single initialization attempt. The prov
 
 This behavior is intentional and is covered by `CancellationAfterFactorySuccess_DisconnectsLifecycle_AndSkipsCallback`. Do not remove the cancellation checks in the result callback based solely on the coordinator's earlier check; they protect against a cancellation race.
 
+### Explicit Application Lifecycle State Machine Deferred
+
+The application lifecycle is currently coordinated through dedicated components, including `GpuInitializationCoordinator`, `MonitoringShutdownState`, `MonitoringLifecycleOwner`, and `MonitoringShutdownCleanup`.
+
+Introducing a single explicit application lifecycle state machine (for example, `Initializing`, `Running`, `Failed`, and `ShuttingDown`) is deferred.
+
+The existing lifecycle coordination is considered sufficient for the current application scope. A centralized state machine would introduce additional complexity and potentially duplicate responsibilities already handled by the existing components.
+
+Reconsider this decision if the application lifecycle becomes more complex, particularly if new recovery, reconnection, device-switching, or additional failure states are introduced.
+
+Any future implementation must preserve retry behavior, correctly handle concurrency and initialization/shutdown races, and treat `ShuttingDown` as a terminal state.
+
 ### Log File Rotation Is Not Required
 
 The application uses append-only logging without automatic log rotation.
