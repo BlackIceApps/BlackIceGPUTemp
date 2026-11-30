@@ -88,6 +88,7 @@ namespace BlackIceGPUTemp.Tray
             _temperatureHistoryForm = new TemperatureHistoryForm(_historyBuffer);
             _temperatureHistoryForm.Theme = _iconTextColorStore.LoadTemperatureHistoryTheme();
             _temperatureHistoryForm.ThemeChanged += OnTemperatureHistoryThemeChanged;
+            _temperatureHistoryForm.ExitRequested += (_, _) => ExitThread();
 
             var initToken = _cancellationTokenSource.Token;
             _trayMenu = new TrayMenu(_uiDispatcher.Handle);

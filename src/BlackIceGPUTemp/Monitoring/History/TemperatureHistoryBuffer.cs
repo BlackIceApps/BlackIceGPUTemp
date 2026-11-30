@@ -57,6 +57,14 @@ namespace BlackIceGPUTemp.Monitoring.History
             return GetSnapshot(out _);
         }
 
+        public void Clear()
+        {
+            lock (_lock)
+            {
+                _samples.Clear();
+            }
+        }
+
         private void RemoveExpiredSamples(TimeSpan currentTime)
         {
             var cutoff = currentTime - _retentionPeriod;

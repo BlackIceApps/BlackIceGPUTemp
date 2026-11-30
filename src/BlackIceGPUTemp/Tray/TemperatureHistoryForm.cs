@@ -48,6 +48,7 @@ namespace BlackIceGPUTemp.Tray
         private MenuStrip _menuStrip;
 
         public event EventHandler? ThemeChanged;
+        public event EventHandler? ExitRequested;
 
         public TemperatureHistoryForm(TemperatureHistoryBuffer historyBuffer)
         {
@@ -66,7 +67,21 @@ namespace BlackIceGPUTemp.Tray
             LoadFormIcon();
 
             _menuStrip = new MenuStrip();
-            _menuStrip.Items.Add(new ToolStripMenuItem("File"));
+
+            var fileMenu = new ToolStripMenuItem("File");
+            var resetStatsItem = new ToolStripMenuItem("Reset stats");
+            resetStatsItem.Click += (_, _) =>
+            {
+                _historyBuffer.Clear();
+                Invalidate();
+            };
+            fileMenu.DropDownItems.Add(resetStatsItem);
+            fileMenu.DropDownItems.Add(new ToolStripSeparator());
+            var exitItem = new ToolStripMenuItem("Exit");
+            exitItem.Click += (_, _) => ExitRequested?.Invoke(this, EventArgs.Empty);
+            fileMenu.DropDownItems.Add(exitItem);
+
+            _menuStrip.Items.Add(fileMenu);
             _menuStrip.Items.Add(new ToolStripMenuItem("Options"));
             _menuStrip.Items.Add(new ToolStripMenuItem("Help"));
             Controls.Add(_menuStrip);
