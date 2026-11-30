@@ -129,6 +129,7 @@ namespace BlackIceGPUTemp.Tray
             }
             catch
             {
+                // Intentionally swallow: logger failure must not interrupt cleanup operations
             }
         }
     }

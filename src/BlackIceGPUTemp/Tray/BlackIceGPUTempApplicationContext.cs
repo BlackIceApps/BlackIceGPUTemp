@@ -310,9 +310,11 @@ namespace BlackIceGPUTemp.Tray
             }
             catch (ObjectDisposedException)
             {
+                // Intentionally swallow: expected when UI dispatcher is disposed during shutdown
             }
             catch (InvalidOperationException)
             {
+                // Intentionally swallow: expected when UI dispatcher is unavailable during shutdown
             }
         }
 
@@ -336,9 +338,11 @@ namespace BlackIceGPUTemp.Tray
             }
             catch (ObjectDisposedException)
             {
+                // Intentionally swallow: expected when UI dispatcher is disposed during shutdown
             }
             catch (InvalidOperationException)
             {
+                // Intentionally swallow: expected when UI dispatcher is unavailable during shutdown
             }
         }
 

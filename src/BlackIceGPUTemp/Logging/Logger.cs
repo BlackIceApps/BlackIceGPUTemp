@@ -130,6 +130,7 @@ namespace BlackIceGPUTemp.Logging
             }
             catch
             {
+                // Intentionally swallow: fallback logging must not throw and cause a second exception
             }
         }
     }
