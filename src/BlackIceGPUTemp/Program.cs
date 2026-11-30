@@ -74,6 +74,21 @@ namespace BlackIceGPUTemp
                 {
                 }
             };
+
+            TaskScheduler.UnobservedTaskException += (sender, args) =>
+            {
+                try
+                {
+                    Logger.LogError("Unobserved task exception", args.Exception);
+                }
+                catch
+                {
+                }
+                finally
+                {
+                    args.SetObserved();
+                }
+            };
         }
     }
 }
