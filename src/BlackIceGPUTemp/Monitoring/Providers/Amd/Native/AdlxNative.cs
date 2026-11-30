@@ -543,7 +543,7 @@ public sealed class AdlxNative : IAdlxNative, IDisposable
             }
             catch
             {
-                // Swallow any logging exceptions in finalizer
+                // Intentionally swallow: logging failure in finalizer must not throw
             }
         }
     }
@@ -632,6 +632,7 @@ public sealed class AdlxNative : IAdlxNative, IDisposable
         }
         catch
         {
+            // Intentionally swallow: fallback logging error must not propagate, especially from finalizer
         }
     }
 }

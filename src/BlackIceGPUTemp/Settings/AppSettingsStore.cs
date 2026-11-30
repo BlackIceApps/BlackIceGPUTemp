@@ -57,10 +57,12 @@ namespace BlackIceGPUTemp.Settings
             }
             catch (FileNotFoundException)
             {
+                // Intentionally swallow: settings file not found is expected on first run
                 return Color.White;
             }
             catch (DirectoryNotFoundException)
             {
+                // Intentionally swallow: settings directory not found is expected on first run
                 return Color.White;
             }
             catch (Exception ex)
@@ -121,10 +123,12 @@ namespace BlackIceGPUTemp.Settings
             }
             catch (FileNotFoundException)
             {
+                // Intentionally swallow: settings file not found is expected on first run
                 return TemperatureHistoryTheme.Light;
             }
             catch (DirectoryNotFoundException)
             {
+                // Intentionally swallow: settings directory not found is expected on first run
                 return TemperatureHistoryTheme.Light;
             }
             catch (Exception ex)
@@ -193,6 +197,7 @@ namespace BlackIceGPUTemp.Settings
                 }
                 catch
                 {
+                    // Intentionally swallow: cleanup failure must not mask the original exception
                 }
                 throw;
             }
@@ -217,9 +222,11 @@ namespace BlackIceGPUTemp.Settings
             }
             catch (FileNotFoundException)
             {
+                // Intentionally swallow: settings file not found is expected on first run
             }
             catch (DirectoryNotFoundException)
             {
+                // Intentionally swallow: settings directory not found is expected on first run
             }
 
             if (fileExists)
