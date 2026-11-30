@@ -45,6 +45,7 @@ namespace BlackIceGPUTemp.Tray
         private TemperatureHistoryTheme _theme = TemperatureHistoryTheme.Light;
         private ThemePalette _palette;
         private Rectangle _themeIconRect;
+        private MenuStrip _menuStrip;
 
         public event EventHandler? ThemeChanged;
 
@@ -63,6 +64,12 @@ namespace BlackIceGPUTemp.Tray
             DoubleBuffered = true;
 
             LoadFormIcon();
+
+            _menuStrip = new MenuStrip();
+            _menuStrip.Items.Add(new ToolStripMenuItem("File"));
+            _menuStrip.Items.Add(new ToolStripMenuItem("Options"));
+            _menuStrip.Items.Add(new ToolStripMenuItem("Help"));
+            Controls.Add(_menuStrip);
 
             _palette = ThemePalette.GetDefault(_theme);
             ApplyFormBackground();
@@ -191,11 +198,13 @@ namespace BlackIceGPUTemp.Tray
             int scaledYAxisLabelWidth = TemperatureHistoryChartCalculator.ScaleForDpi(YAxisLabelWidth, dpi);
             int scaledXAxisLabelHeight = TemperatureHistoryChartCalculator.ScaleForDpi(XAxisLabelHeight, dpi);
 
+            int menuHeight = _menuStrip != null ? _menuStrip.Height : 0;
+
             return new Rectangle(
                 scaledMarginLeft + scaledYAxisLabelWidth,
-                scaledMarginTop,
+                scaledMarginTop + menuHeight,
                 ClientSize.Width - scaledMarginLeft - scaledYAxisLabelWidth - scaledMarginRight,
-                ClientSize.Height - scaledMarginTop - scaledMarginBottom - scaledXAxisLabelHeight);
+                ClientSize.Height - scaledMarginTop - menuHeight - scaledMarginBottom - scaledXAxisLabelHeight);
         }
 
         private Rectangle GetThemeIconRectangle(float dpi)
@@ -203,8 +212,10 @@ namespace BlackIceGPUTemp.Tray
             int scaledButtonSize = TemperatureHistoryChartCalculator.ScaleForDpi(ThemeButtonSize, dpi);
             int scaledMargin = TemperatureHistoryChartCalculator.ScaleForDpi(ThemeIconMargin, dpi);
 
+            int menuHeight = _menuStrip != null ? _menuStrip.Height : 0;
+
             int x = ClientSize.Width - scaledMargin - scaledButtonSize;
-            int y = scaledMargin;
+            int y = menuHeight + scaledMargin;
 
             return new Rectangle(x, y, scaledButtonSize, scaledButtonSize);
         }
