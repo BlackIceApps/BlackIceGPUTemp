@@ -50,6 +50,7 @@ namespace BlackIceGPUTemp.Settings
                     if (!TryParseColor(data.IconTextColor!, out parsed))
                     {
                         Logger.LogWarn($"Invalid IconTextColor value: {data.IconTextColor}");
+                        return Color.White;
                     }
                     return parsed;
                 }
