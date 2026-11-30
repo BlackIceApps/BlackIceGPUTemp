@@ -143,7 +143,7 @@ CI also verifies that exactly one production EXE is produced and publishes it as
 ### Solution layout
 
 ```text
-src/BlackIceGPUTemp/          Production tray application
+src/BlackIceGPUTemp/          Production Windows Forms application (system tray and temperature history window)
 tests/BlackIceGPUTemp.Tests/  Unit tests
 docs/DECISIONS.md             Design decisions and license notes
 diagnostics/                  Diagnostic console utility (not part of the production EXE)
@@ -153,7 +153,7 @@ The production project targets `net48`, `PlatformTarget=x64`, and Windows Forms.
 
 ## Architecture (short)
 
-- **UI:** Windows Forms tray (`NotifyIcon`), no console window.
+- **UI:** Windows Forms application with a system tray icon (`NotifyIcon`) and a separate temperature history window; no console window.
 - **Providers:** GPU access is isolated behind abstractions (`IGpuProvider`, `IGpuDevice`, lifecycle/probe/enumerate contracts). V1 registers the AMD ADLX provider only.
 - **Native interop:** `amdadlx64.dll` is loaded dynamically from **System32** (`LoadLibraryEx` with `LOAD_LIBRARY_SEARCH_SYSTEM32`). No ADLX SDK binaries are redistributed with the app.
 - **Diagnostics project:** may use ADL / LibreHardwareMonitorLib for comparison only; those are **not** included in `BlackIceGPUTemp.exe`.
