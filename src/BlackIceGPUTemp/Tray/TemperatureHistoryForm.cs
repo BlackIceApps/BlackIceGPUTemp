@@ -107,6 +107,16 @@ namespace BlackIceGPUTemp.Tray
             _menuStrip.Items.Add(optionsMenu);
 
             var helpMenu = new ToolStripMenuItem("Help");
+            var githubItem = new ToolStripMenuItem("GitHub repository");
+            githubItem.Click += (_, _) => OpenUrl("https://github.com/BlackIceApps/BlackIceGPUTemp");
+            helpMenu.DropDownItems.Add(githubItem);
+
+            var reportBugItem = new ToolStripMenuItem("Report a bug");
+            reportBugItem.Click += (_, _) => OpenUrl("https://github.com/BlackIceApps/BlackIceGPUTemp/issues/new");
+            helpMenu.DropDownItems.Add(reportBugItem);
+
+            helpMenu.DropDownItems.Add(new ToolStripSeparator());
+
             var aboutItem = new ToolStripMenuItem("About");
             aboutItem.Click += (_, _) =>
             {
@@ -260,6 +270,29 @@ namespace BlackIceGPUTemp.Tray
                 Logger.LogError("Failed to open settings folder", ex);
                 MessageBox.Show(
                     $"Failed to open settings folder: {ex.Message}",
+                    "Black Ice GPU Temp",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error);
+            }
+        }
+
+        private void OpenUrl(string url)
+        {
+            try
+            {
+                var psi = new ProcessStartInfo
+                {
+                    FileName = url,
+                    UseShellExecute = true,
+                    Verb = "open"
+                };
+                Process.Start(psi);
+            }
+            catch (Exception ex)
+            {
+                Logger.LogError($"Failed to open URL: {url}", ex);
+                MessageBox.Show(
+                    $"Failed to open link: {ex.Message}",
                     "Black Ice GPU Temp",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Error);
