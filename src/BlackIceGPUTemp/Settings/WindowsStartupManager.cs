@@ -84,14 +84,19 @@ namespace BlackIceGPUTemp.Settings
             try
             {
                 string? path = Assembly.GetEntryAssembly()?.Location;
-                if (string.IsNullOrEmpty(path))
+                if (path == null)
                 {
                     path = Process.GetCurrentProcess().MainModule?.FileName;
                 }
 
-                if (string.IsNullOrEmpty(path))
+                if (path == null)
                 {
                     throw new InvalidOperationException("Unable to determine executable path");
+                }
+
+                if (path.Length == 0)
+                {
+                    throw new InvalidOperationException("Executable path is empty");
                 }
 
                 return path;

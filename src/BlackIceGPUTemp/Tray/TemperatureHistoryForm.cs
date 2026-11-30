@@ -88,7 +88,7 @@ namespace BlackIceGPUTemp.Tray
             var optionsMenu = new ToolStripMenuItem("Options");
             _startupMenuItem = new ToolStripMenuItem("Start with Windows");
             _startupMenuItem.CheckOnClick = true;
-            _startupMenuItem.Click += (_, _) => StartupToggleRequested?.Invoke(this, _startupMenuItem.Checked);
+            _startupMenuItem.Click += (_, _) => StartupToggleRequested?.Invoke(_startupMenuItem.Checked);
             optionsMenu.DropDownItems.Add(_startupMenuItem);
             _menuStrip.Items.Add(optionsMenu);
 
