@@ -18,6 +18,16 @@ Temperature is read through **AMD ADLX** (`amdadlx64.dll`) as **GPU Edge** tempe
 - No installer, no elevation required for normal ADLX temperature reading
 - Modular GPU provider architecture (V1 ships AMD ADLX only)
 
+## Project Status
+
+BlackIceGPUTemp is a completed personal project developed primarily for the author's own hardware and needs.
+
+The original repository is not actively seeking new features or ongoing development. However, bug reports, compatibility issues, and reports of reproducible problems are welcome. They may help identify issues worth fixing.
+
+External forks are welcome. Anyone interested in extending hardware support, adding features, or taking the project in a different direction is free to do so under the terms of the project license.
+
+Pull requests may be submitted, but there is no commitment to review or merge external contributions.
+
 ## Requirements
 
 | Item | Requirement |
@@ -149,9 +159,11 @@ Design rationale, vendor choice, and runtime limits are recorded in [`docs/DECIS
 - **ADLX** — system DLL loaded at runtime; usage of headers/docs governed by the AMD ADLX SDK license (GPUOpen). The app does not ship ADLX binaries.
 - **ADL** and **LibreHardwareMonitorLib** — used only in the diagnostics utility, not in the production executable (see DECISIONS).
 
-If you redistribute or fork the project, review `docs/DECISIONS.md` and the relevant AMD / library licenses for your use case.
+The project's MIT License applies to original project code only. Third-party components, SDK materials, and libraries remain subject to their respective licenses and terms.
 
-## Contributing
+If you redistribute or fork the project, review `docs/DECISIONS.md` and the relevant third-party license terms for your use case.
+
+## Development Guidelines
 
 - Keep production free of extra runtime dependencies unless there is a strong reason and an update to DECISIONS.
 - Changes to ADLX caching, temperature reading, or native lifetime must keep existing hot-path regression tests green.
@@ -159,4 +171,6 @@ If you redistribute or fork the project, review `docs/DECISIONS.md` and the rele
 
 ## License
 
-No explicit license is currently provided for this repository. Do not assume that the source code may be reused, modified, or redistributed without permission from the copyright holder.
+This project is licensed under the MIT License. See the `LICENSE` file for details.
+
+The MIT License applies to original project code only. Third-party components and materials are subject to their respective licenses, as described in the Third-party / licensing notes section and `docs/DECISIONS.md`.

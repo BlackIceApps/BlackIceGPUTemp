@@ -1,5 +1,13 @@
 # BlackIceGPUTemp - Decision Log and License References
 
+## Project License and Third-party Components
+
+- **Project license:** Original BlackIceGPUTemp code is licensed under the MIT License. See the repository's `LICENSE` file for the complete license text.
+- **License scope:** The MIT License applies to original work in this repository. It does not replace or override the license terms of third-party components, SDK materials, libraries, or other externally sourced content.
+- **AMD SDK materials:** ADL and ADLX SDK headers and documentation remain subject to the applicable AMD GPUOpen SDK license agreements.
+- **LibreHardwareMonitorLib:** The library remains subject to the Mozilla Public License 2.0 (MPL-2.0), regardless of the project's MIT License.
+- **Forks and redistribution:** Forks and redistribution of original project code are permitted under the MIT License. Anyone redistributing or modifying third-party components must independently comply with their applicable license terms.
+
 ## 0. Technical Context & Decisions
 
 - **Target Framework:** `net48` (.NET Framework 4.8), `PlatformTarget = x64`, `Prefer32Bit = false`.
