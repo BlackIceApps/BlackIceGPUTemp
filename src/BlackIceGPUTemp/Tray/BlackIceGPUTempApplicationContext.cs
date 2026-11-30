@@ -9,6 +9,7 @@ using BlackIceGPUTemp.Monitoring;
 using BlackIceGPUTemp.Monitoring.Abstractions;
 using BlackIceGPUTemp.Monitoring.History;
 using BlackIceGPUTemp.Settings;
+using BlackIceGPUTemp.UI;
 
 namespace BlackIceGPUTemp.Tray
 {

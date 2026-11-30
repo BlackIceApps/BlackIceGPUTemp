@@ -6,7 +6,7 @@ using System.Windows.Forms;
 using BlackIceGPUTemp.Logging;
 using BlackIceGPUTemp.Settings;
 
-namespace BlackIceGPUTemp.Tray
+namespace BlackIceGPUTemp.UI
 {
     internal sealed class AboutForm : Form
     {

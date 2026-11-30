@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using BlackIceGPUTemp.Monitoring.History;
-using BlackIceGPUTemp.Tray;
+using BlackIceGPUTemp.UI;
 using Xunit;
 
 namespace BlackIceGPUTemp.Tests

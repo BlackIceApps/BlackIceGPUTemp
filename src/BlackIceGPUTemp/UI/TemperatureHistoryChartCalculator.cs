@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Drawing;
 using BlackIceGPUTemp.Monitoring.History;
 
-namespace BlackIceGPUTemp.Tray
+namespace BlackIceGPUTemp.UI
 {
     internal static class TemperatureHistoryChartCalculator
     {
