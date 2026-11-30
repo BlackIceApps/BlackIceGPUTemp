@@ -13,7 +13,7 @@ namespace BlackIceGPUTemp.Tray
         private readonly TemperatureHistoryTheme _theme;
         private readonly Font _fontRegular10;
         private readonly Font _fontBold16;
-        private Bitmap _iconBitmap;
+        private Bitmap? _iconBitmap;
 
         public AboutForm(TemperatureHistoryTheme theme = TemperatureHistoryTheme.Light)
         {
@@ -38,7 +38,7 @@ namespace BlackIceGPUTemp.Tray
             string description = "GPU temperature monitoring app for Windows";
             string license = "Licensed under the MIT License";
 
-            Icon appIcon = null;
+            Icon? appIcon = null;
             try
             {
                 const string resourceName = "BlackIceGPUTemp.BlackIceGPUTempIcon.ico";
