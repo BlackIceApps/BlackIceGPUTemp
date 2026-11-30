@@ -3,6 +3,7 @@ name: CI
 on:
   push:
     branches: [ main ]
+    tags: [ 'v*' ]
     paths-ignore:
       - '.gitignore'
       - '*.md'
@@ -24,6 +25,78 @@ jobs:
 
     steps:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+    - name: Validate EXE version metadata
+      shell: pwsh
+      run: |
+        $csprojPath = "$env:GITHUB_WORKSPACE\src\BlackIceGPUTemp\BlackIceGPUTemp.csproj"
+        if (-not (Test-Path -Path $csprojPath)) {
+          Write-Error "Project file not found: $csprojPath"
+          exit 1
+        }
+
+        $xml = [xml](Get-Content -Path $csprojPath -Raw)
+        $ns = @{ ns = 'http://schemas.microsoft.com/developer/msbuild/2003' }
+
+        $version = $xml.SelectSingleNode('//ns:PropertyGroup/ns:Version', $ns)?.InnerText?.Trim()
+        $assemblyVersion = $xml.SelectSingleNode('//ns:PropertyGroup/ns:AssemblyVersion', $ns)?.InnerText?.Trim()
+        $fileVersion = $xml.SelectSingleNode('//ns:PropertyGroup/ns:FileVersion', $ns)?.InnerText?.Trim()
+        $informationalVersion = $xml.SelectSingleNode('//ns:PropertyGroup/ns:InformationalVersion', $ns)?.InnerText?.Trim()
+
+        Write-Host "Version: $version"
+        Write-Host "AssemblyVersion: $assemblyVersion"
+        Write-Host "FileVersion: $fileVersion"
+        Write-Host "InformationalVersion: $informationalVersion"
+
+        if (-not $version -or -not $assemblyVersion -or -not $fileVersion -or -not $informationalVersion) {
+          Write-Error "One or more version properties are missing from the project file."
+          exit 1
+        }
+
+        if (-not ($version -match '^\d+\.\d+\.\d+$')) {
+          Write-Error "Version '$version' must have format X.Y.Z (three numeric parts)."
+          exit 1
+        }
+
+        $expectedAssemblyVersion = "$version.0"
+        $expectedFileVersion = "$version.0"
+        $expectedInformationalVersion = $version
+
+        if ($assemblyVersion -ne $expectedAssemblyVersion) {
+          Write-Error "AssemblyVersion '$assemblyVersion' must equal '$expectedAssemblyVersion'."
+          exit 1
+        }
+
+        if ($fileVersion -ne $expectedFileVersion) {
+          Write-Error "FileVersion '$fileVersion' must equal '$expectedFileVersion'."
+          exit 1
+        }
+
+        if ($informationalVersion -ne $expectedInformationalVersion) {
+          Write-Error "InformationalVersion '$informationalVersion' must equal '$expectedInformationalVersion'."
+          exit 1
+        }
+
+        Write-Host "Internal version consistency validation passed."
+
+        if ($env:GITHUB_REF -match '^refs/tags/v(.+)$') {
+          $tagVersion = $matches[1]
+          Write-Host "Tag version: $tagVersion"
+
+          if (-not ($tagVersion -match '^\d+\.\d+\.\d+$')) {
+            Write-Error "Tag '$env:GITHUB_REF' must have format vX.Y.Z."
+            exit 1
+          }
+
+          if ($tagVersion -ne $version) {
+            Write-Error "Tag version '$tagVersion' does not match project Version '$version'."
+            exit 1
+          }
+
+          Write-Host "Tag version validation passed: tag matches project version."
+        } else {
+          Write-Host "Not a tag push; skipping tag version comparison."
+        }
 
     - name: Setup .NET SDK
       uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
