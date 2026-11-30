@@ -483,7 +483,7 @@ namespace BlackIceGPUTemp.Tests
         [Fact]
         public void Dispose_MultipleCalls_DoesNotRunCleanupAgain()
         {
-            var fake = new FakeAdlxNative();
+            var fake = new DisposeSequenceFake();
             var provider = new AmdAdlxProvider(() => fake);
 
             ((IGpuProviderProbe)provider).TryProbe(out _);
