@@ -36,12 +36,11 @@ jobs:
         }
 
         $xml = [xml](Get-Content -Path $csprojPath -Raw)
-        $ns = @{ ns = 'http://schemas.microsoft.com/developer/msbuild/2003' }
 
-        $version = $xml.SelectSingleNode('//ns:PropertyGroup/ns:Version', $ns)?.InnerText?.Trim()
-        $assemblyVersion = $xml.SelectSingleNode('//ns:PropertyGroup/ns:AssemblyVersion', $ns)?.InnerText?.Trim()
-        $fileVersion = $xml.SelectSingleNode('//ns:PropertyGroup/ns:FileVersion', $ns)?.InnerText?.Trim()
-        $informationalVersion = $xml.SelectSingleNode('//ns:PropertyGroup/ns:InformationalVersion', $ns)?.InnerText?.Trim()
+        $version = $xml.SelectSingleNode('//PropertyGroup/Version')?.InnerText?.Trim()
+        $assemblyVersion = $xml.SelectSingleNode('//PropertyGroup/AssemblyVersion')?.InnerText?.Trim()
+        $fileVersion = $xml.SelectSingleNode('//PropertyGroup/FileVersion')?.InnerText?.Trim()
+        $informationalVersion = $xml.SelectSingleNode('//PropertyGroup/InformationalVersion')?.InnerText?.Trim()
 
         Write-Host "Version: $version"
         Write-Host "AssemblyVersion: $assemblyVersion"
