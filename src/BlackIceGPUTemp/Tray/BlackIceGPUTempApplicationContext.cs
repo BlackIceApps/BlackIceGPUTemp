@@ -93,17 +93,28 @@ namespace BlackIceGPUTemp.Tray
             _temperatureHistoryForm.ExitRequested += (_, _) => ExitThread();
             _temperatureHistoryForm.StartupToggleRequested += OnStartupToggleRequested;
 
-            bool startupEnabled;
             try
             {
-                startupEnabled = _startupManager.IsEnabled();
+                bool startupEnabled = _startupManager.IsEnabled();
+                _temperatureHistoryForm.SetStartupChecked(startupEnabled);
+                _temperatureHistoryForm.SetStartupEnabled(true);
             }
             catch (Exception ex)
             {
-                Logger.LogWarn("Failed to read startup state, defaulting to disabled", ex);
-                startupEnabled = false;
+                Logger.LogError("Failed to read startup state", ex);
+                _temperatureHistoryForm.SetStartupEnabled(false);
+                InvokeOnUiThreadSync(() =>
+                {
+                    if (!_shutdownState.IsDisposing)
+                    {
+                        MessageBox.Show(
+                            "Failed to read autostart state from registry. The option has been disabled.",
+                            "Black Ice GPU Temp",
+                            MessageBoxButtons.OK,
+                            MessageBoxIcon.Warning);
+                    }
+                });
             }
-            _temperatureHistoryForm.SetStartupChecked(startupEnabled);
 
             var initToken = _cancellationTokenSource.Token;
             _trayMenu = new TrayMenu(_uiDispatcher.Handle);
@@ -193,7 +204,7 @@ namespace BlackIceGPUTemp.Tray
             _iconTextColorStore.SaveTemperatureHistoryTheme(_temperatureHistoryForm.Theme);
         }
 
-        private void OnStartupToggleRequested(object? sender, bool enabled)
+        private void OnStartupToggleRequested(bool enabled)
         {
             try
             {

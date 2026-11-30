@@ -83,7 +83,7 @@ namespace BlackIceGPUTemp.Settings
         {
             try
             {
-                string path = Assembly.GetEntryAssembly()?.Location;
+                string? path = Assembly.GetEntryAssembly()?.Location;
                 if (string.IsNullOrEmpty(path))
                 {
                     path = Process.GetCurrentProcess().MainModule?.FileName;

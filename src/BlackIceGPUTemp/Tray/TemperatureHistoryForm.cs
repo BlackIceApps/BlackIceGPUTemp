@@ -50,7 +50,7 @@ namespace BlackIceGPUTemp.Tray
 
         public event EventHandler? ThemeChanged;
         public event EventHandler? ExitRequested;
-        public event EventHandler<bool>? StartupToggleRequested;
+        public event Action<bool>? StartupToggleRequested;
 
         public TemperatureHistoryForm(TemperatureHistoryBuffer historyBuffer)
         {
@@ -218,6 +218,14 @@ namespace BlackIceGPUTemp.Tray
             if (_startupMenuItem != null && _startupMenuItem.Checked != enabled)
             {
                 _startupMenuItem.Checked = enabled;
+            }
+        }
+
+        internal void SetStartupEnabled(bool enabled)
+        {
+            if (_startupMenuItem != null)
+            {
+                _startupMenuItem.Enabled = enabled;
             }
         }
 
