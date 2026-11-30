@@ -164,17 +164,17 @@ namespace BlackIceGPUTemp.Tray
 
         private void ApplyThemeToControl(Control control, Color backColor, Color textColor, Color linkColor, Color activeLinkColor, Color visitedLinkColor)
         {
-            if (control is Label label)
-            {
-                label.BackColor = backColor;
-                label.ForeColor = textColor;
-            }
-            else if (control is LinkLabel linkLabel)
+            if (control is LinkLabel linkLabel)
             {
                 linkLabel.BackColor = backColor;
                 linkLabel.LinkColor = linkColor;
                 linkLabel.ActiveLinkColor = activeLinkColor;
                 linkLabel.VisitedLinkColor = visitedLinkColor;
+            }
+            else if (control is Label label)
+            {
+                label.BackColor = backColor;
+                label.ForeColor = textColor;
             }
             else if (control is TableLayoutPanel panel)
             {
