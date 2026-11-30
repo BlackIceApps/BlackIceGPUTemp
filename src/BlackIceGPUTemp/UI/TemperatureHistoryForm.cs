@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.IO;
@@ -10,7 +11,7 @@ using BlackIceGPUTemp.Logging;
 using BlackIceGPUTemp.Monitoring.History;
 using BlackIceGPUTemp.Settings;
 
-namespace BlackIceGPUTemp.Tray
+namespace BlackIceGPUTemp.UI
 {
     internal sealed class TemperatureHistoryForm : Form
     {
@@ -45,8 +46,14 @@ namespace BlackIceGPUTemp.Tray
         private TemperatureHistoryTheme _theme = TemperatureHistoryTheme.Light;
         private ThemePalette _palette;
         private Rectangle _themeIconRect;
+        private MenuStrip _menuStrip;
+        private ToolStripMenuItem _startupMenuItem;
+        private ToolStripMenuItem _startMinimizedMenuItem;
 
         public event EventHandler? ThemeChanged;
+        public event EventHandler? ExitRequested;
+        public event Action<bool>? StartupToggleRequested;
+        public event Action<bool>? StartMinimizedToggleRequested;
 
         public TemperatureHistoryForm(TemperatureHistoryBuffer historyBuffer)
         {
@@ -63,6 +70,64 @@ namespace BlackIceGPUTemp.Tray
             DoubleBuffered = true;
 
             LoadFormIcon();
+
+            _menuStrip = new MenuStrip();
+
+            var fileMenu = new ToolStripMenuItem("File");
+            var resetStatsItem = new ToolStripMenuItem("Reset stats");
+            resetStatsItem.Click += (_, _) =>
+            {
+                _historyBuffer.Clear();
+                Invalidate();
+            };
+            fileMenu.DropDownItems.Add(resetStatsItem);
+
+            var openSettingsFolderItem = new ToolStripMenuItem("Open settings folder");
+            openSettingsFolderItem.Click += OnOpenSettingsFolderClick;
+            fileMenu.DropDownItems.Add(openSettingsFolderItem);
+
+            fileMenu.DropDownItems.Add(new ToolStripSeparator());
+            var exitItem = new ToolStripMenuItem("Exit");
+            exitItem.Click += (_, _) => ExitRequested?.Invoke(this, EventArgs.Empty);
+            fileMenu.DropDownItems.Add(exitItem);
+
+            _menuStrip.Items.Add(fileMenu);
+
+            var optionsMenu = new ToolStripMenuItem("Options");
+            _startupMenuItem = new ToolStripMenuItem("Start with Windows");
+            _startupMenuItem.CheckOnClick = true;
+            _startupMenuItem.Click += (_, _) => StartupToggleRequested?.Invoke(_startupMenuItem.Checked);
+            optionsMenu.DropDownItems.Add(_startupMenuItem);
+
+            _startMinimizedMenuItem = new ToolStripMenuItem("Start minimized");
+            _startMinimizedMenuItem.CheckOnClick = true;
+            _startMinimizedMenuItem.Click += (_, _) => StartMinimizedToggleRequested?.Invoke(_startMinimizedMenuItem.Checked);
+            optionsMenu.DropDownItems.Add(_startMinimizedMenuItem);
+
+            _menuStrip.Items.Add(optionsMenu);
+
+            var helpMenu = new ToolStripMenuItem("Help");
+            var githubItem = new ToolStripMenuItem("GitHub repository");
+            githubItem.Click += (_, _) => OpenUrl("https://github.com/BlackIceApps/BlackIceGPUTemp");
+            helpMenu.DropDownItems.Add(githubItem);
+
+            var reportBugItem = new ToolStripMenuItem("Report a bug");
+            reportBugItem.Click += (_, _) => OpenUrl("https://github.com/BlackIceApps/BlackIceGPUTemp/issues/new");
+            helpMenu.DropDownItems.Add(reportBugItem);
+
+            helpMenu.DropDownItems.Add(new ToolStripSeparator());
+
+            var aboutItem = new ToolStripMenuItem("About");
+            aboutItem.Click += (_, _) =>
+            {
+                using (var aboutForm = new AboutForm(Theme))
+                {
+                    aboutForm.ShowDialog(this);
+                }
+            };
+            helpMenu.DropDownItems.Add(aboutItem);
+            _menuStrip.Items.Add(helpMenu);
+            Controls.Add(_menuStrip);
 
             _palette = ThemePalette.GetDefault(_theme);
             ApplyFormBackground();
@@ -182,6 +247,82 @@ namespace BlackIceGPUTemp.Tray
             _allowClose = true;
         }
 
+        private void OnOpenSettingsFolderClick(object? sender, EventArgs e)
+        {
+            try
+            {
+                string settingsDirectory = AppSettingsStore.GetSettingsDirectory();
+                if (!Directory.Exists(settingsDirectory))
+                {
+                    Directory.CreateDirectory(settingsDirectory);
+                }
+
+                var processStartInfo = new ProcessStartInfo
+                {
+                    FileName = settingsDirectory,
+                    UseShellExecute = true,
+                    Verb = "open"
+                };
+                Process.Start(processStartInfo);
+            }
+            catch (Exception ex)
+            {
+                Logger.LogError("Failed to open settings folder", ex);
+                MessageBox.Show(
+                    $"Failed to open settings folder: {ex.Message}",
+                    "Black Ice GPU Temp",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error);
+            }
+        }
+
+        private void OpenUrl(string url)
+        {
+            try
+            {
+                var psi = new ProcessStartInfo
+                {
+                    FileName = url,
+                    UseShellExecute = true,
+                    Verb = "open"
+                };
+                Process.Start(psi);
+            }
+            catch (Exception ex)
+            {
+                Logger.LogError($"Failed to open URL: {url}", ex);
+                MessageBox.Show(
+                    $"Failed to open link: {ex.Message}",
+                    "Black Ice GPU Temp",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error);
+            }
+        }
+
+        internal void SetStartupChecked(bool enabled)
+        {
+            if (_startupMenuItem != null && _startupMenuItem.Checked != enabled)
+            {
+                _startupMenuItem.Checked = enabled;
+            }
+        }
+
+        internal void SetStartupEnabled(bool enabled)
+        {
+            if (_startupMenuItem != null)
+            {
+                _startupMenuItem.Enabled = enabled;
+            }
+        }
+
+        internal void SetStartMinimizedChecked(bool enabled)
+        {
+            if (_startMinimizedMenuItem != null && _startMinimizedMenuItem.Checked != enabled)
+            {
+                _startMinimizedMenuItem.Checked = enabled;
+            }
+        }
+
         private Rectangle GetChartRectangle(float dpi)
         {
             int scaledMarginLeft = TemperatureHistoryChartCalculator.ScaleForDpi(MarginLeft, dpi);
@@ -191,11 +332,13 @@ namespace BlackIceGPUTemp.Tray
             int scaledYAxisLabelWidth = TemperatureHistoryChartCalculator.ScaleForDpi(YAxisLabelWidth, dpi);
             int scaledXAxisLabelHeight = TemperatureHistoryChartCalculator.ScaleForDpi(XAxisLabelHeight, dpi);
 
+            int menuHeight = _menuStrip != null ? _menuStrip.Height : 0;
+
             return new Rectangle(
                 scaledMarginLeft + scaledYAxisLabelWidth,
-                scaledMarginTop,
+                scaledMarginTop + menuHeight,
                 ClientSize.Width - scaledMarginLeft - scaledYAxisLabelWidth - scaledMarginRight,
-                ClientSize.Height - scaledMarginTop - scaledMarginBottom - scaledXAxisLabelHeight);
+                ClientSize.Height - scaledMarginTop - menuHeight - scaledMarginBottom - scaledXAxisLabelHeight);
         }
 
         private Rectangle GetThemeIconRectangle(float dpi)
@@ -203,8 +346,10 @@ namespace BlackIceGPUTemp.Tray
             int scaledButtonSize = TemperatureHistoryChartCalculator.ScaleForDpi(ThemeButtonSize, dpi);
             int scaledMargin = TemperatureHistoryChartCalculator.ScaleForDpi(ThemeIconMargin, dpi);
 
+            int menuHeight = _menuStrip != null ? _menuStrip.Height : 0;
+
             int x = ClientSize.Width - scaledMargin - scaledButtonSize;
-            int y = scaledMargin;
+            int y = menuHeight + scaledMargin;
 
             return new Rectangle(x, y, scaledButtonSize, scaledButtonSize);
         }

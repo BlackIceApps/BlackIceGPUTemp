@@ -9,9 +9,10 @@ Temperature is read through **AMD ADLX** (`amdadlx64.dll`) as **GPU Edge** tempe
 - Temperature displayed on the tray icon (monitoring scheduled approximately once per second)
 - Tooltip with device name and status
 - Configurable temperature text color in the system tray icon, with the selected color persisted between application restarts
-- Context menu: **Exit**, **Text color...**, **Show/Hide** (toggles the temperature history window), and **Retry** when initialization failed
+- Tray icon context menu: **Exit**, **Text color...**, **Show/Hide** (toggles the temperature history window), and **Retry** when initialization failed
 - Left double-click on the tray icon opens and activates the temperature history window
 - Temperature history window showing GPU temperature chart with up to 100 minutes of in-memory history
+- The temperature history window has its own menu bar with **File** (Reset stats, Open settings folder, Exit), **Options** (Start with Windows, Start minimized), and **Help** (GitHub repository, Report a bug, About)
 - Light and Dark themes for the history chart, persisted between application launches
 - Custom application icon embedded in the executable (used by the history window; the tray temperature icon remains dynamically generated)
 - Single instance per Windows user session
@@ -50,7 +51,7 @@ Run `BlackIceGPUTemp.exe` — no installation required.
 1. Start `BlackIceGPUTemp.exe`.
 2. A tray icon appears (temperature in °C, or `--` while starting / on failure).
 3. Hover the icon for device name and status.
-4. Right-click the icon:
+4. Right-click the tray icon to open the **tray icon context menu**:
    - **Show/Hide** — toggles the temperature history window
    - **Retry** — only when GPU monitoring failed to initialize (same flow as startup)
    - **Text color...** — opens a color picker that lets you change the temperature text color. The change is applied immediately and saved for subsequent application launches. The icon background remains transparent
@@ -59,11 +60,16 @@ Run `BlackIceGPUTemp.exe` — no installation required.
 
 ### Temperature History Window
 
+The temperature history window is a separate application window with its own menu bar (**File**, **Options**, **Help**):
+
 - The history chart displays GPU temperature samples collected by the existing monitoring cycle (approximately once per second).
 - The in-memory history buffer retains up to 100 minutes of samples. History is not persisted to disk and is lost when the application exits.
 - Failed or unavailable readings are represented as gaps in the chart rather than connecting the surrounding samples.
 - The chart supports Light and Dark themes. The theme is switched using the sun/moon button in the history window and the selection is persisted between application launches.
-- Closing the history window with the window close button hides it; it does not exit the application. The window can be reopened via **Show/Hide** in the tray menu or by double-clicking the tray icon.
+- **File** menu: **Reset stats** (clears the history buffer), **Open settings folder**, **Exit** (requests application exit).
+- **Options** menu: **Start with Windows** (toggle autostart), **Start minimized** (toggle whether the history window opens minimized on startup).
+- **Help** menu: **GitHub repository**, **Report a bug**, **About** (opens the About dialog).
+- Closing the history window with the window close button hides it; it does not exit the application. The window can be reopened via **Show/Hide** in the tray icon context menu or by double-clicking the tray icon.
 - The application has a custom icon embedded in the executable and used by the history window. The tray temperature icon is dynamically generated and is a separate mechanism.
 
 If another instance is already running in the same user session, a new launch **exits silently** (no second tray icon, no notification).
@@ -137,7 +143,7 @@ CI also verifies that exactly one production EXE is produced and publishes it as
 ### Solution layout
 
 ```text
-src/BlackIceGPUTemp/          Production tray application
+src/BlackIceGPUTemp/          Production Windows Forms application (system tray and temperature history window)
 tests/BlackIceGPUTemp.Tests/  Unit tests
 docs/DECISIONS.md             Design decisions and license notes
 diagnostics/                  Diagnostic console utility (not part of the production EXE)
@@ -147,7 +153,7 @@ The production project targets `net48`, `PlatformTarget=x64`, and Windows Forms.
 
 ## Architecture (short)
 
-- **UI:** Windows Forms tray (`NotifyIcon`), no console window.
+- **UI:** Windows Forms application with a system tray icon (`NotifyIcon`) and a separate temperature history window; no console window.
 - **Providers:** GPU access is isolated behind abstractions (`IGpuProvider`, `IGpuDevice`, lifecycle/probe/enumerate contracts). V1 registers the AMD ADLX provider only.
 - **Native interop:** `amdadlx64.dll` is loaded dynamically from **System32** (`LoadLibraryEx` with `LOAD_LIBRARY_SEARCH_SYSTEM32`). No ADLX SDK binaries are redistributed with the app.
 - **Diagnostics project:** may use ADL / LibreHardwareMonitorLib for comparison only; those are **not** included in `BlackIceGPUTemp.exe`.
