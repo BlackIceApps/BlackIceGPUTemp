@@ -500,9 +500,7 @@ namespace BlackIceGPUTemp.Monitoring.Providers.Amd
             targetGpu = FindGpuByUniqueId(session, targetUniqueId, cancellationToken, out gpuIsCached);
             if (targetGpu == IntPtr.Zero)
             {
-                error = $"GPU with unique ID {targetUniqueId} not found.";
-                Logger.LogWarn($"ADLX TryReadTemperature: {error}");
-                return false;
+                return Fail($"GPU with unique ID {targetUniqueId} not found.", out error);
             }
             error = null;
             return true;
@@ -512,9 +510,7 @@ namespace BlackIceGPUTemp.Monitoring.Providers.Amd
         {
             if (session.GetPerformanceMonitoringServices(out services) != 0 || services == IntPtr.Zero)
             {
-                error = "Failed to get performance monitoring services.";
-                Logger.LogWarn($"ADLX TryReadTemperature: {error}");
-                return false;
+                return Fail("Failed to get performance monitoring services.", out error);
             }
             error = null;
             return true;
@@ -525,15 +521,11 @@ namespace BlackIceGPUTemp.Monitoring.Providers.Amd
             int tempResult = session.IsTemperatureSupportedAndCache(targetGpu, targetUniqueId, out bool tempSupported, cancellationToken);
             if (tempResult != 0)
             {
-                error = $"Failed to check GPU temperature support. Result code: {tempResult}";
-                Logger.LogWarn($"ADLX TryReadTemperature: {error}");
-                return false;
+                return Fail($"Failed to check GPU temperature support. Result code: {tempResult}", out error);
             }
             if (!tempSupported)
             {
-                error = "GPU temperature monitoring is not supported.";
-                Logger.LogWarn($"ADLX TryReadTemperature: {error}");
-                return false;
+                return Fail("GPU temperature monitoring is not supported.", out error);
             }
             error = null;
             return true;
@@ -550,24 +542,18 @@ namespace BlackIceGPUTemp.Monitoring.Providers.Amd
             {
                 if (session.GetCurrentGpuMetrics(services, targetGpu, out metrics) != 0 || metrics == IntPtr.Zero)
                 {
-                    error = "Failed to get current GPU metrics.";
-                    Logger.LogWarn($"ADLX TryReadTemperature: {error}");
-                    return false;
+                    return Fail("Failed to get current GPU metrics.", out error);
                 }
 
                 cancellationToken.ThrowIfCancellationRequested();
 
                 if (session.GetGpuTemperature(metrics, out double celsius) != 0)
                 {
-                    error = "Failed to get GPU temperature reading.";
-                    Logger.LogWarn($"ADLX TryReadTemperature: {error}");
-                    return false;
+                    return Fail("Failed to get GPU temperature reading.", out error);
                 }
                 if (double.IsNaN(celsius) || double.IsInfinity(celsius))
                 {
-                    error = "GPU temperature is NaN or Infinity.";
-                    Logger.LogWarn($"ADLX TryReadTemperature: {error}");
-                    return false;
+                    return Fail("GPU temperature is NaN or Infinity.", out error);
                 }
 
                 reading = new TemperatureReading(celsius, SensorName, DateTimeOffset.UtcNow);
@@ -578,6 +564,13 @@ namespace BlackIceGPUTemp.Monitoring.Providers.Amd
             {
                 session.ReleaseInterface(ref metrics);
             }
+        }
+
+        private bool Fail(string errorMessage, out string? error)
+        {
+            error = errorMessage;
+            Logger.LogWarn($"ADLX TryReadTemperature: {error}");
+            return false;
         }
 
         private AdlxSession? TryCreateSession(out string? error)
