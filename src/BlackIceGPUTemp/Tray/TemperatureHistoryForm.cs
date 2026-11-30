@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.IO;
@@ -80,6 +81,11 @@ namespace BlackIceGPUTemp.Tray
                 Invalidate();
             };
             fileMenu.DropDownItems.Add(resetStatsItem);
+
+            var openSettingsFolderItem = new ToolStripMenuItem("Open settings folder");
+            openSettingsFolderItem.Click += OnOpenSettingsFolderClick;
+            fileMenu.DropDownItems.Add(openSettingsFolderItem);
+
             fileMenu.DropDownItems.Add(new ToolStripSeparator());
             var exitItem = new ToolStripMenuItem("Exit");
             exitItem.Click += (_, _) => ExitRequested?.Invoke(this, EventArgs.Empty);
@@ -219,6 +225,35 @@ namespace BlackIceGPUTemp.Tray
         internal void AllowClose()
         {
             _allowClose = true;
+        }
+
+        private void OnOpenSettingsFolderClick(object? sender, EventArgs e)
+        {
+            try
+            {
+                string settingsDirectory = AppSettingsStore.GetSettingsDirectory();
+                if (!Directory.Exists(settingsDirectory))
+                {
+                    Directory.CreateDirectory(settingsDirectory);
+                }
+
+                var processStartInfo = new ProcessStartInfo
+                {
+                    FileName = settingsDirectory,
+                    UseShellExecute = true,
+                    Verb = "open"
+                };
+                Process.Start(processStartInfo);
+            }
+            catch (Exception ex)
+            {
+                Logger.LogError("Failed to open settings folder", ex);
+                MessageBox.Show(
+                    $"Failed to open settings folder: {ex.Message}",
+                    "Black Ice GPU Temp",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error);
+            }
         }
 
         internal void SetStartupChecked(bool enabled)

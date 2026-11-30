@@ -13,6 +13,12 @@ namespace BlackIceGPUTemp.Settings
         private readonly string _settingsFilePath;
         private readonly object _settingsLock = new object();
 
+        public static string GetSettingsDirectory()
+        {
+            string localAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+            return Path.Combine(localAppData, "BlackIceGPUTemp");
+        }
+
         public AppSettingsStore(string? settingsFilePath = null)
         {
             if (settingsFilePath != null && settingsFilePath.Length > 0)
@@ -21,8 +27,7 @@ namespace BlackIceGPUTemp.Settings
             }
             else
             {
-                string localAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-                string settingsDirectory = Path.Combine(localAppData, "BlackIceGPUTemp");
+                string settingsDirectory = GetSettingsDirectory();
                 _settingsFilePath = Path.Combine(settingsDirectory, "settings.json");
             }
         }
