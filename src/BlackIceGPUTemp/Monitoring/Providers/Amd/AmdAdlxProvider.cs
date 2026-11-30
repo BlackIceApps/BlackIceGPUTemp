@@ -111,25 +111,30 @@ namespace BlackIceGPUTemp.Monitoring.Providers.Amd
                 var session = _activeSession;
                 _activeSession = null;
 
-                if (session != null)
+                try
                 {
-                    try
+                    if (session != null)
                     {
-                        session.Dispose();
-                    }
-                    finally
-                    {
-                        // Capture any pending state for final cleanup
-                        _pendingCleanup.CaptureFromSession(
-                            session.PendingNative,
-                            session.PendingDisposable,
-                            session.PendingDisposeNative,
-                            session.PendingDisposeDisposable);
+                        try
+                        {
+                            session.Dispose();
+                        }
+                        finally
+                        {
+                            // Capture any pending state for final cleanup
+                            _pendingCleanup.CaptureFromSession(
+                                session.PendingNative,
+                                session.PendingDisposable,
+                                session.PendingDisposeNative,
+                                session.PendingDisposeDisposable);
+                        }
                     }
                 }
-
-                // Ensure final attempt to dispose pending resources
-                _pendingCleanup.Dispose();
+                finally
+                {
+                    // Ensure final attempt to dispose pending resources
+                    _pendingCleanup.Dispose();
+                }
             }
         }
 
