@@ -107,7 +107,13 @@ namespace BlackIceGPUTemp.Tray
             var informationalVersion = assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>();
             if (informationalVersion != null && !string.IsNullOrEmpty(informationalVersion.InformationalVersion))
             {
-                return informationalVersion.InformationalVersion;
+                string version = informationalVersion.InformationalVersion;
+                int plusIndex = version.IndexOf('+');
+                if (plusIndex >= 0)
+                {
+                    version = version.Substring(0, plusIndex);
+                }
+                return version;
             }
             return assembly.GetName().Version?.ToString() ?? "Unknown";
         }
