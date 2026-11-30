@@ -211,7 +211,7 @@ namespace BlackIceGPUTemp.Tray
 
         private void DrawThemeIcon(Graphics graphics, float dpi)
         {
-            string iconText = _theme == TemperatureHistoryTheme.Light ? "☀" : "☽";
+            string iconText = _theme == TemperatureHistoryTheme.Light ? "☽" : "☀";
 
             const int ThemeIconFontSize = 12;
             int scaledCornerRadius = TemperatureHistoryChartCalculator.ScaleForDpi(ThemeButtonCornerRadius, dpi);
