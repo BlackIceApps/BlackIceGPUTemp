@@ -1,6 +1,8 @@
 # BlackIceGPUTemp
 
-Lightweight Windows tray application that shows **AMD GPU temperature** in the notification area.
+Lightweight Windows tray application for GPU temperature monitoring.
+
+BlackIceGPUTemp uses a **modular GPU provider architecture designed to support additional GPU vendors**. The current release includes an AMD ADLX provider only; support for NVIDIA and Intel GPUs has not yet been implemented.
 
 Temperature is read through **AMD ADLX** (`amdadlx64.dll`) as **GPU Edge** temperature. The production app is distributed as a **single portable executable**, with no bundled third-party runtime dependencies. It uses the installed .NET Framework 4.8 and AMD's system-provided ADLX library.
 
