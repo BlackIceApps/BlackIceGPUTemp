@@ -27,9 +27,9 @@ namespace BlackIceGPUTemp.Application
         private readonly Control _uiDispatcher = new();
         private readonly MonitoringReadExecutor _readExecutor;
         private readonly MonitoringReadTrigger _readTrigger;
-        private MonitoringSession? _session;
-        private MonitoringReadCycle? _readCycle;
+        private GpuMonitoringSession? _session;
         private readonly MonitoringLifecycleOwner _lifecycleOwner = new();
+        private readonly GpuMonitoringSessionInitializer _sessionInitializer;
         private readonly MonitoringDisplayUpdater _displayUpdater;
         private readonly TrayMenu _trayMenu;
         private readonly GpuInitializationCoordinator _initializationCoordinator;
@@ -40,22 +40,6 @@ namespace BlackIceGPUTemp.Application
         private bool _initializationFailed = false;
         private Color _iconTextColor = Color.White;
         private string _lastRenderedText = "--";
-
-        private sealed class MonitoringSession
-        {
-            public HardwareMonitorService MonitorService { get; }
-            public string ProviderId { get; }
-            public string DeviceId { get; }
-            public string DeviceName { get; }
-
-            public MonitoringSession(HardwareMonitorService monitorService, string providerId, string deviceId, string deviceName)
-            {
-                MonitorService = monitorService;
-                ProviderId = providerId;
-                DeviceId = deviceId;
-                DeviceName = deviceName;
-            }
-        }
 
         public BlackIceGPUTempApplicationContext(IGpuMonitoringSessionFactory monitoringSessionFactory)
         {
@@ -96,6 +80,13 @@ namespace BlackIceGPUTemp.Application
             _temperatureHistoryForm.ExitRequested += (_, _) => ExitThread();
             _temperatureHistoryForm.StartupToggleRequested += OnStartupToggleRequested;
             _temperatureHistoryForm.StartMinimizedToggleRequested += OnStartMinimizedToggleRequested;
+
+            _sessionInitializer = new GpuMonitoringSessionInitializer(
+                _lifecycleOwner,
+                _historyBuffer,
+                _displayUpdater.Update,
+                ex => Logger.LogError("Error reading temperature", ex),
+                SafeDisconnect);
 
             try
             {
@@ -329,18 +320,12 @@ namespace BlackIceGPUTemp.Application
 
         private void HandleInitSuccess(GpuMonitoringInitializationResult result, CancellationToken token)
         {
-            var monitorService = result.HardwareMonitorService;
-            var providerId = result.ProviderId;
-            var deviceId = result.DeviceId;
-            var deviceName = result.DeviceName;
-            var providerLifecycle = result.ProviderLifecycle;
-
-            if (monitorService == null ||
-                providerId == null || string.IsNullOrWhiteSpace(providerId) ||
-                deviceId == null || string.IsNullOrWhiteSpace(deviceId) ||
-                deviceName == null || string.IsNullOrWhiteSpace(deviceName))
+            if (result.HardwareMonitorService == null ||
+                result.ProviderId == null || string.IsNullOrWhiteSpace(result.ProviderId) ||
+                result.DeviceId == null || string.IsNullOrWhiteSpace(result.DeviceId) ||
+                result.DeviceName == null || string.IsNullOrWhiteSpace(result.DeviceName))
             {
-                SafeDisconnect(providerLifecycle, "Error disconnecting provider after invalid initialization data");
+                SafeDisconnect(result.ProviderLifecycle, "Error disconnecting provider after invalid initialization data");
 
                 if (token.IsCancellationRequested || _shutdownState.IsDisposing)
                 {
@@ -351,33 +336,11 @@ namespace BlackIceGPUTemp.Application
                 return;
             }
 
-            if (token.IsCancellationRequested || _shutdownState.IsDisposing)
+            var session = _sessionInitializer.TryInitializeSession(result, token, () => _shutdownState.IsDisposing);
+            if (session == null)
             {
-                SafeDisconnect(providerLifecycle, "Error disconnecting provider after cancellation");
                 return;
             }
-
-            var session = new MonitoringSession(
-                monitorService,
-                providerId,
-                deviceId,
-                deviceName);
-
-            bool registered = _lifecycleOwner.TryRegister(providerLifecycle);
-            if (!registered)
-            {
-                SafeDisconnect(providerLifecycle, "Error disconnecting provider during disposal race");
-                return;
-            }
-
-            var readCycle = new MonitoringReadCycle(
-                monitorService,
-                _displayUpdater.Update,
-                ex => Logger.LogError("Error reading temperature", ex),
-                providerId,
-                deviceId,
-                deviceName,
-                _historyBuffer);
 
             InvokeOnUiThreadSync(() =>
             {
@@ -386,7 +349,6 @@ namespace BlackIceGPUTemp.Application
                     return;
                 }
                 _session = session;
-                _readCycle = readCycle;
                 _initializationFailed = false;
                 _timer.Start();
                 UpdateTooltip("BlackIceGPUTemp: Reading temperature...");
@@ -452,7 +414,6 @@ namespace BlackIceGPUTemp.Application
         private void OnTimerTick(object? sender, EventArgs e)
         {
             var session = _session;
-            var readCycle = _readCycle;
 
             if (!_shutdownState.TryGetCancellationToken(out var token))
             {
@@ -473,12 +434,12 @@ namespace BlackIceGPUTemp.Application
                 isDisposing: isDisposing,
                 operation: ct =>
                 {
-                    if (readCycle == null)
+                    if (session?.ReadCycle == null)
                     {
                         return;
                     }
 
-                    readCycle.Execute(ct, () => _shutdownState.IsDisposing);
+                    session.ReadCycle.Execute(ct, () => _shutdownState.IsDisposing);
                 },
                 cancellationToken: token);
         }
