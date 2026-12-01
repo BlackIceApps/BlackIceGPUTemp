@@ -545,5 +545,28 @@ namespace BlackIceGPUTemp.Tests
             Assert.Equal(Color.White.ToArgb(), store.LoadIconTextColor().ToArgb());
             Assert.Equal(TemperatureHistoryTheme.Light, store.LoadTemperatureHistoryTheme());
         }
+
+        [Fact]
+        public void SaveStartMinimized_BackupFails_PreservesCorruptedSettingsFile()
+        {
+            string settingsFilePath = GetSettingsFilePath();
+            File.WriteAllText(settingsFilePath, "{ invalid json }");
+            string originalContent = File.ReadAllText(settingsFilePath);
+
+            var store = new AppSettingsStore(settingsFilePath, (src, dest) => throw new IOException("Simulated copy failure"));
+
+            var ex = Record.Exception(() => store.SaveStartMinimized(true));
+
+            Assert.IsType<IOException>(ex);
+
+            string currentContent = File.ReadAllText(settingsFilePath);
+            Assert.Equal(originalContent, currentContent);
+
+            string[] backupFiles = Directory.GetFiles(_tempDirectory, "settings.json.corrupt-*");
+            Assert.Empty(backupFiles);
+
+            string[] tempFiles = Directory.GetFiles(_tempDirectory, "*.tmp");
+            Assert.Empty(tempFiles);
+        }
     }
 }

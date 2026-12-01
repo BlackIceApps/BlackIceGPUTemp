@@ -13,6 +13,7 @@ namespace BlackIceGPUTemp.Settings
     {
         private readonly string _settingsFilePath;
         private readonly object _settingsLock = new object();
+        private readonly Action<string, string> _copyFile;
 
         public static string GetSettingsDirectory()
         {
@@ -22,6 +23,7 @@ namespace BlackIceGPUTemp.Settings
 
         public AppSettingsStore(string? settingsFilePath = null)
         {
+            _copyFile = File.Copy;
             if (settingsFilePath != null && settingsFilePath.Length > 0)
             {
                 _settingsFilePath = settingsFilePath;
@@ -31,6 +33,16 @@ namespace BlackIceGPUTemp.Settings
                 string settingsDirectory = GetSettingsDirectory();
                 _settingsFilePath = Path.Combine(settingsDirectory, "settings.json");
             }
+        }
+
+        internal AppSettingsStore(string settingsFilePath, Action<string, string> copyFile)
+        {
+            if (copyFile == null)
+            {
+                throw new ArgumentNullException(nameof(copyFile));
+            }
+            _copyFile = copyFile;
+            _settingsFilePath = settingsFilePath;
         }
 
         public Color LoadIconTextColor()
@@ -310,7 +322,7 @@ namespace BlackIceGPUTemp.Settings
                     string backupFileName = $"settings.json.corrupt-{timestamp}-{guid}";
                     string backupPath = Path.Combine(directory, backupFileName);
 
-                    File.Copy(_settingsFilePath, backupPath, overwrite: false);
+                    _copyFile(_settingsFilePath, backupPath);
 
                     return new SettingsData
                     {
