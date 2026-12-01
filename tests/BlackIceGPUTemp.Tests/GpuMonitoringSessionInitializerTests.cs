@@ -96,7 +96,7 @@ namespace BlackIceGPUTemp.Tests
             var buffer = historyBuffer ?? new TemperatureHistoryBuffer(clock);
             var update = updateDisplay ?? ((d, s, r, e) => { });
             var report = reportReadError ?? (ex => { });
-            var disconnect = safeDisconnect ?? ((l, m) => { });
+            var disconnect = safeDisconnect ?? ((l, m) => l?.Disconnect());
 
             return new GpuMonitoringSessionInitializer(owner, buffer, update, report, disconnect);
         }
