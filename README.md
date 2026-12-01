@@ -67,7 +67,7 @@ The temperature history window is a separate application window with its own men
 - Failed or unavailable readings are represented as gaps in the chart rather than connecting the surrounding samples.
 - The chart supports Light and Dark themes. The theme is switched using the sun/moon button in the history window and the selection is persisted between application launches.
 - **File** menu: **Reset stats** (clears the history buffer), **Open settings folder**, **Exit** (requests application exit).
-- **Options** menu: **Start with Windows** (toggle autostart), **Start minimized** (toggle whether the history window opens minimized on startup).
+- **Options** menu: **Start with Windows** (toggle autostart), **Start minimized** (toggle whether the history window is hidden on startup; the application starts in the system tray).
 - **Help** menu: **GitHub repository**, **Report a bug**, **About** (opens the About dialog).
 - Closing the history window with the window close button hides it; it does not exit the application. The window can be reopened via **Show/Hide** in the tray icon context menu or by double-clicking the tray icon.
 - The application has a custom icon embedded in the executable and used by the history window. The tray temperature icon is dynamically generated and is a separate mechanism.
@@ -84,6 +84,7 @@ The file stores:
 
 - **Tray temperature text color** — the selected color is restored between application launches. If the setting is missing or invalid, the application uses white.
 - **Temperature history chart theme** — the selected Light or Dark theme is restored between application launches. If the setting is missing or invalid, the application uses Light.
+- **Start minimized** — when enabled, the temperature history window is hidden on application startup and the app runs in the system tray. The window can be opened later via **Show/Hide** in the tray menu or by double-clicking the tray icon.
 
 Settings read or write errors do not prevent normal application operation.
 

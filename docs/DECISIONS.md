@@ -187,3 +187,14 @@ or usability issue justifies revisiting this decision.
 The temperature history chart is invalidated on the monitoring timer tick before the next GPU read starts. As a result, the chart may display the history buffer state from the previous monitoring cycle, introducing up to approximately one monitoring interval of visual delay.
 
 This is intentional and accepted. The one-tick delay is negligible for temperature history visualization and avoids additional UI-dispatch coordination between the monitoring read cycle and the history form. No additional timer or GPU read is introduced.
+
+### Temperature History Window Initial Visibility
+
+The `Start minimized` option (persisted as `StartMinimized` in `settings.json`) controls whether the temperature history window is shown at application startup.
+
+- `StartMinimized = false` (default): the history window is shown on startup.
+- `StartMinimized = true`: the history window is **hidden** on startup. The application runs in the system tray with only the tray icon visible.
+
+This is a deliberate tray-first design. "Start minimized" does **not** mean the window is minimized to the Windows taskbar. It means the temperature history window is created but remains hidden during startup; the application continues running in the system tray. The user can open it later via **Show/Hide** in the tray icon context menu or by left double-clicking the tray icon.
+
+Do not change this to a taskbar minimization behavior.
