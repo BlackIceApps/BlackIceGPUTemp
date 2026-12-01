@@ -5,6 +5,7 @@ using BlackIceGPUTemp.Monitoring;
 using BlackIceGPUTemp.Monitoring.Abstractions;
 using BlackIceGPUTemp.Monitoring.History;
 using BlackIceGPUTemp.Monitoring.Runtime;
+using BlackIceGPUTemp.Tray;
 using Xunit;
 
 namespace BlackIceGPUTemp.Tests
