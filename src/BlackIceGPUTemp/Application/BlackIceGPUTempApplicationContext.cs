@@ -10,9 +10,10 @@ using BlackIceGPUTemp.Monitoring.Abstractions;
 using BlackIceGPUTemp.Monitoring.History;
 using BlackIceGPUTemp.Monitoring.Runtime;
 using BlackIceGPUTemp.Settings;
+using BlackIceGPUTemp.Tray;
 using BlackIceGPUTemp.UI;
 
-namespace BlackIceGPUTemp.Tray
+namespace BlackIceGPUTemp.Application
 {
     internal sealed class BlackIceGPUTempApplicationContext : ApplicationContext
     {

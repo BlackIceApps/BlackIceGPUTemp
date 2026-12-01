@@ -1,12 +1,12 @@
 using System;
 using System.Threading;
 using System.Threading.Tasks;
-using System.Windows.Forms;
+using WinFormsApplication = System.Windows.Forms.Application;
+using BlackIceGPUTemp.Application;
 using BlackIceGPUTemp.Logging;
 using BlackIceGPUTemp.Monitoring;
 using BlackIceGPUTemp.Monitoring.Abstractions;
 using BlackIceGPUTemp.Monitoring.Providers.Amd;
-using BlackIceGPUTemp.Tray;
 
 [assembly: System.Runtime.CompilerServices.InternalsVisibleTo("BlackIceGPUTemp.Tests")]
 
@@ -29,14 +29,14 @@ namespace BlackIceGPUTemp
                 {
                     SetupExceptionHandlers();
 
-                    Application.EnableVisualStyles();
-                    Application.SetCompatibleTextRenderingDefault(false);
+                    WinFormsApplication.EnableVisualStyles();
+                    WinFormsApplication.SetCompatibleTextRenderingDefault(false);
 
                     var providerFactory = new AmdGpuProviderFactory();
                     var monitoringSessionFactory = new GpuMonitoringSessionFactory(providerFactory);
                     var context = new BlackIceGPUTempApplicationContext(monitoringSessionFactory);
 
-                    Application.Run(context);
+                    WinFormsApplication.Run(context);
                 }
                 finally
                 {
@@ -65,7 +65,7 @@ namespace BlackIceGPUTemp
                 }
             };
 
-            Application.ThreadException += (sender, args) =>
+            WinFormsApplication.ThreadException += (sender, args) =>
             {
                 try
                 {

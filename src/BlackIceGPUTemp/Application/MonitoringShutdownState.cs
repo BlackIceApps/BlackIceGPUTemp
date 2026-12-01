@@ -1,7 +1,7 @@
 using System;
 using System.Threading;
 
-namespace BlackIceGPUTemp.Tray
+namespace BlackIceGPUTemp.Application
 {
     internal sealed class MonitoringShutdownState
     {
