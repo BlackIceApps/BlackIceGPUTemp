@@ -3,7 +3,7 @@ using System.Collections.Concurrent;
 using System.Globalization;
 using System.Threading;
 using BlackIceGPUTemp.Monitoring.Abstractions;
-using BlackIceGPUTemp.Tray;
+using BlackIceGPUTemp.UI.Display;
 using Xunit;
 
 namespace BlackIceGPUTemp.Tests
