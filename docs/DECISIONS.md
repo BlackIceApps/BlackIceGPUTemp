@@ -195,6 +195,6 @@ The `Start minimized` option (persisted as `StartMinimized` in `settings.json`) 
 - `StartMinimized = false` (default): the history window is shown on startup.
 - `StartMinimized = true`: the history window is **hidden** on startup. The application runs in the system tray with only the tray icon visible.
 
-This is a deliberate tray-first design. "Start minimized" does **not** mean the window is minimized to the Windows taskbar. It means the window is not created/shown at all during startup. The user can open it later via **Show/Hide** in the tray icon context menu or by left double-clicking the tray icon.
+This is a deliberate tray-first design. "Start minimized" does **not** mean the window is minimized to the Windows taskbar. It means the temperature history window is created but remains hidden during startup; the application continues running in the system tray. The user can open it later via **Show/Hide** in the tray icon context menu or by left double-clicking the tray icon.
 
-This behavior is intentional and covered by the existing test `SaveStartMinimized_RoundTrip`. Do not change this to a taskbar minimization behavior.
+Do not change this to a taskbar minimization behavior.
