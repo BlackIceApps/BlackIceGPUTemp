@@ -648,6 +648,33 @@ namespace BlackIceGPUTemp.Tests
         }
 
         [Fact]
+        public void SaveStartMinimized_ValidJsonWithInvalidFieldValues_DoesNotCreateCorruptBackup()
+        {
+            var store = CreateStore();
+            string settingsFilePath = GetSettingsFilePath();
+            File.WriteAllText(settingsFilePath, "{\"IconTextColor\": \"not-a-color\", \"TemperatureHistoryTheme\": \"Unknown\", \"StartMinimized\": false}");
+
+            var ex = Record.Exception(() => store.SaveStartMinimized(true));
+
+            Assert.Null(ex);
+
+            Assert.True(store.LoadStartMinimized());
+
+            Assert.Equal(Color.White.ToArgb(), store.LoadIconTextColor().ToArgb());
+            Assert.Equal(TemperatureHistoryTheme.Light, store.LoadTemperatureHistoryTheme());
+
+            string json = File.ReadAllText(settingsFilePath);
+            Assert.Contains("\"StartMinimized\"", json);
+            Assert.Contains("true", json);
+
+            string[] backupFiles = Directory.GetFiles(_tempDirectory, "settings.json.corrupt-*");
+            Assert.Empty(backupFiles);
+
+            string[] tempFiles = Directory.GetFiles(_tempDirectory, "*.tmp");
+            Assert.Empty(tempFiles);
+        }
+
+        [Fact]
         public void SaveStartMinimized_FileLocked_ThrowsIOExceptionAndPreservesOriginalContent()
         {
             var store = CreateStore();
