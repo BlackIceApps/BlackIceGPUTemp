@@ -300,6 +300,26 @@ namespace BlackIceGPUTemp.Settings
             {
                 // Intentionally swallow: settings directory not found is expected on first run
             }
+            catch (SerializationException)
+            {
+                if (fileExists)
+                {
+                    string directory = Path.GetDirectoryName(_settingsFilePath) ?? string.Empty;
+                    string timestamp = DateTime.UtcNow.ToString("yyyyMMddHHmmssfff", System.Globalization.CultureInfo.InvariantCulture);
+                    string guid = Guid.NewGuid().ToString();
+                    string backupFileName = $"settings.json.corrupt-{timestamp}-{guid}";
+                    string backupPath = Path.Combine(directory, backupFileName);
+
+                    File.Copy(_settingsFilePath, backupPath, overwrite: false);
+
+                    return new SettingsData
+                    {
+                        IconTextColor = "#FFFFFF",
+                        TemperatureHistoryTheme = "Light",
+                        StartMinimized = false
+                    };
+                }
+            }
 
             if (fileExists)
             {

@@ -547,5 +547,29 @@ namespace BlackIceGPUTemp.Tests
             Assert.Null(ex);
             Assert.False(store.LoadStartMinimized());
         }
+
+        [Fact]
+        public void SaveStartMinimized_CorruptedJson_CreatesBackupAndRecoversSettings()
+        {
+            var store = CreateStore();
+            string settingsFilePath = GetSettingsFilePath();
+            File.WriteAllText(settingsFilePath, "{ invalid json }");
+
+            var ex = Record.Exception(() => store.SaveStartMinimized(true));
+
+            Assert.Null(ex);
+
+            string[] backupFiles = Directory.GetFiles(_tempDirectory, "settings.json.corrupt-*");
+            Assert.Single(backupFiles);
+            Assert.Equal("{ invalid json }", File.ReadAllText(backupFiles[0]));
+
+            string activeJson = File.ReadAllText(settingsFilePath);
+            Assert.Contains("\"StartMinimized\"", activeJson);
+            Assert.Contains("true", activeJson);
+
+            Assert.True(store.LoadStartMinimized());
+            Assert.Equal(Color.White, store.LoadIconTextColor());
+            Assert.Equal(TemperatureHistoryTheme.Light, store.LoadTemperatureHistoryTheme());
+        }
     }
 }
