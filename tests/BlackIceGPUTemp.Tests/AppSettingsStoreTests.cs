@@ -457,5 +457,34 @@ namespace BlackIceGPUTemp.Tests
             Assert.Contains("\"TemperatureHistoryTheme\"", json);
             Assert.Contains("\"Dark\"", json);
         }
+
+        [Fact]
+        public void SaveSettings_MultilineFormat_PropertiesInAlphabeticalOrder()
+        {
+            var store = CreateStore();
+
+            store.SaveIconTextColor(Color.FromArgb(255, 100, 50));
+            store.SaveStartMinimized(true);
+            store.SaveTemperatureHistoryTheme(TemperatureHistoryTheme.Dark);
+
+            string json = File.ReadAllText(GetSettingsFilePath());
+
+            Assert.Contains("\n", json);
+
+            int iconIndex = json.IndexOf("\"IconTextColor\"", StringComparison.Ordinal);
+            int startMinimizedIndex = json.IndexOf("\"StartMinimized\"", StringComparison.Ordinal);
+            int themeIndex = json.IndexOf("\"TemperatureHistoryTheme\"", StringComparison.Ordinal);
+
+            Assert.True(iconIndex >= 0, "IconTextColor property not found");
+            Assert.True(startMinimizedIndex >= 0, "StartMinimized property not found");
+            Assert.True(themeIndex >= 0, "TemperatureHistoryTheme property not found");
+
+            Assert.True(iconIndex < startMinimizedIndex, "IconTextColor should appear before StartMinimized");
+            Assert.True(startMinimizedIndex < themeIndex, "StartMinimized should appear before TemperatureHistoryTheme");
+
+            Assert.Contains("#FF6432", json);
+            Assert.Contains("true", json);
+            Assert.Contains("Dark", json);
+        }
     }
 }

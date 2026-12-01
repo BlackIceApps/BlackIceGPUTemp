@@ -3,6 +3,7 @@ using System.Drawing;
 using System.IO;
 using System.Runtime.Serialization;
 using System.Runtime.Serialization.Json;
+using System.Text;
 using System.Threading;
 using BlackIceGPUTemp.Logging;
 
@@ -239,8 +240,12 @@ namespace BlackIceGPUTemp.Settings
             {
                 using (var stream = new FileStream(tempFilePath, FileMode.CreateNew, FileAccess.Write, FileShare.None))
                 {
-                    var serializer = new DataContractJsonSerializer(typeof(SettingsData));
-                    serializer.WriteObject(stream, data);
+                    using (var jsonWriter = JsonReaderWriterFactory.CreateJsonWriter(stream, Encoding.UTF8, ownsStream: false, indent: true, indentChars: "  "))
+                    {
+                        var serializer = new DataContractJsonSerializer(typeof(SettingsData));
+                        serializer.WriteObject(jsonWriter, data);
+                        jsonWriter.Flush();
+                    }
                     stream.Flush(true);
                 }
 
@@ -354,14 +359,14 @@ namespace BlackIceGPUTemp.Settings
         [DataContract]
         private sealed class SettingsData
         {
-            [DataMember(Name = "IconTextColor")]
+            [DataMember(Name = "IconTextColor", Order = 0)]
             public string? IconTextColor { get; set; }
 
-            [DataMember(Name = "TemperatureHistoryTheme", EmitDefaultValue = false)]
-            public string? TemperatureHistoryTheme { get; set; }
-
-            [DataMember(Name = "StartMinimized", EmitDefaultValue = false)]
+            [DataMember(Name = "StartMinimized", Order = 1, EmitDefaultValue = false)]
             public bool StartMinimized { get; set; }
+
+            [DataMember(Name = "TemperatureHistoryTheme", Order = 2, EmitDefaultValue = false)]
+            public string? TemperatureHistoryTheme { get; set; }
         }
     }
 }
