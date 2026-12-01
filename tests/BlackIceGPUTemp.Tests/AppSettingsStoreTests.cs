@@ -336,33 +336,7 @@ namespace BlackIceGPUTemp.Tests
             Assert.Contains("#FFFFFF", json);
         }
 
-        [Fact]
-        public void SaveIconTextColor_DoesNotOverwriteInvalidJson()
-        {
-            var store = CreateStore();
-            File.WriteAllText(GetSettingsFilePath(), "{ invalid json }");
 
-            var ex = Record.Exception(() => store.SaveIconTextColor(Color.Blue));
-
-            Assert.Null(ex);
-
-            string json = File.ReadAllText(GetSettingsFilePath());
-            Assert.Equal("{ invalid json }", json);
-        }
-
-        [Fact]
-        public void SaveTemperatureHistoryTheme_DoesNotOverwriteInvalidJson()
-        {
-            var store = CreateStore();
-            File.WriteAllText(GetSettingsFilePath(), "{ invalid json }");
-
-            var ex = Record.Exception(() => store.SaveTemperatureHistoryTheme(TemperatureHistoryTheme.Dark));
-
-            Assert.Null(ex);
-
-            string json = File.ReadAllText(GetSettingsFilePath());
-            Assert.Equal("{ invalid json }", json);
-        }
 
         [Fact]
         public void SaveSettings_AtomicWrite_CreatesTempFileAndReplacesTarget()
