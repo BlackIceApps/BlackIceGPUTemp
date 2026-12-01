@@ -241,6 +241,7 @@ namespace BlackIceGPUTemp.Tests
             bool? capturedSuccess = null;
             TemperatureReading? capturedReading = null;
             string? capturedError = null;
+            int updateDisplayCallCount = 0;
             var initializer = CreateInitializer(
                 historyBuffer: historyBuffer,
                 updateDisplay: (deviceName, success, reading, error) =>
@@ -249,6 +250,7 @@ namespace BlackIceGPUTemp.Tests
                     capturedSuccess = success;
                     capturedReading = reading;
                     capturedError = error;
+                    updateDisplayCallCount++;
                 },
                 reportReadError: ex => { },
                 safeDisconnect: (l, m) => { });
@@ -259,6 +261,7 @@ namespace BlackIceGPUTemp.Tests
             clock.Advance(TimeSpan.FromMinutes(10));
             session.ReadCycle.Execute(CancellationToken.None, () => false);
 
+            Assert.Equal(1, updateDisplayCallCount);
             Assert.Equal("Test GPU", capturedDeviceName);
             Assert.True(capturedSuccess);
             Assert.Same(expectedReading, capturedReading);
