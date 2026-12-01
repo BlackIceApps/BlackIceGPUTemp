@@ -320,22 +320,6 @@ namespace BlackIceGPUTemp.Application
 
         private void HandleInitSuccess(GpuMonitoringInitializationResult result, CancellationToken token)
         {
-            if (result.HardwareMonitorService == null ||
-                result.ProviderId == null || string.IsNullOrWhiteSpace(result.ProviderId) ||
-                result.DeviceId == null || string.IsNullOrWhiteSpace(result.DeviceId) ||
-                result.DeviceName == null || string.IsNullOrWhiteSpace(result.DeviceName))
-            {
-                SafeDisconnect(result.ProviderLifecycle, "Error disconnecting provider after invalid initialization data");
-
-                if (token.IsCancellationRequested || _shutdownState.IsDisposing)
-                {
-                    return;
-                }
-
-                HandleInitFailure("Initialization error", token);
-                return;
-            }
-
             var session = _sessionInitializer.TryInitializeSession(result, token, () => _shutdownState.IsDisposing);
             if (session == null)
             {
