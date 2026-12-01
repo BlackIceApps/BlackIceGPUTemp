@@ -542,7 +542,7 @@ namespace BlackIceGPUTemp.Tests
             Assert.Contains("true", activeJson);
 
             Assert.True(store.LoadStartMinimized());
-            Assert.Equal(Color.White, store.LoadIconTextColor());
+            Assert.Equal(Color.White.ToArgb(), store.LoadIconTextColor().ToArgb());
             Assert.Equal(TemperatureHistoryTheme.Light, store.LoadTemperatureHistoryTheme());
         }
     }
