@@ -756,5 +756,122 @@ namespace BlackIceGPUTemp.Tests
             Assert.Equal(Color.White.ToArgb(), store.LoadIconTextColor().ToArgb());
             Assert.False(store.LoadStartMinimized());
         }
+
+        [Fact]
+        public void LoadIconTextColor_CorruptedJson_CreatesSingleBackupAndRecoversWithDefaults()
+        {
+            var store = CreateStore();
+            string settingsFilePath = GetSettingsFilePath();
+            File.WriteAllText(settingsFilePath, "{ invalid json }");
+            string originalContent = File.ReadAllText(settingsFilePath);
+
+            Color result = store.LoadIconTextColor();
+
+            Assert.Equal(Color.White, result);
+
+            string[] backupFiles = Directory.GetFiles(_tempDirectory, "settings.json.corrupt-*");
+            Assert.Single(backupFiles);
+            Assert.Equal(originalContent, File.ReadAllText(backupFiles[0]));
+
+            string activeJson = File.ReadAllText(settingsFilePath);
+            Assert.Contains("\"IconTextColor\"", activeJson);
+            Assert.Contains("#FFFFFF", activeJson);
+            Assert.Contains("\"TemperatureHistoryTheme\"", activeJson);
+            Assert.Contains("\"Light\"", activeJson);
+            Assert.Contains("\"StartMinimized\"", activeJson);
+            Assert.Contains("false", activeJson);
+        }
+
+        [Fact]
+        public void LoadTemperatureHistoryTheme_CorruptedJson_CreatesSingleBackupAndRecoversWithDefaults()
+        {
+            var store = CreateStore();
+            string settingsFilePath = GetSettingsFilePath();
+            File.WriteAllText(settingsFilePath, "{ invalid json }");
+            string originalContent = File.ReadAllText(settingsFilePath);
+
+            TemperatureHistoryTheme result = store.LoadTemperatureHistoryTheme();
+
+            Assert.Equal(TemperatureHistoryTheme.Light, result);
+
+            string[] backupFiles = Directory.GetFiles(_tempDirectory, "settings.json.corrupt-*");
+            Assert.Single(backupFiles);
+            Assert.Equal(originalContent, File.ReadAllText(backupFiles[0]));
+
+            string activeJson = File.ReadAllText(settingsFilePath);
+            Assert.Contains("\"TemperatureHistoryTheme\"", activeJson);
+            Assert.Contains("\"Light\"", activeJson);
+            Assert.Contains("\"IconTextColor\"", activeJson);
+            Assert.Contains("#FFFFFF", activeJson);
+            Assert.Contains("\"StartMinimized\"", activeJson);
+            Assert.Contains("false", activeJson);
+        }
+
+        [Fact]
+        public void LoadStartMinimized_CorruptedJson_CreatesSingleBackupAndRecoversWithDefaults()
+        {
+            var store = CreateStore();
+            string settingsFilePath = GetSettingsFilePath();
+            File.WriteAllText(settingsFilePath, "{ invalid json }");
+            string originalContent = File.ReadAllText(settingsFilePath);
+
+            bool result = store.LoadStartMinimized();
+
+            Assert.False(result);
+
+            string[] backupFiles = Directory.GetFiles(_tempDirectory, "settings.json.corrupt-*");
+            Assert.Single(backupFiles);
+            Assert.Equal(originalContent, File.ReadAllText(backupFiles[0]));
+
+            string activeJson = File.ReadAllText(settingsFilePath);
+            Assert.Contains("\"StartMinimized\"", activeJson);
+            Assert.Contains("false", activeJson);
+            Assert.Contains("\"IconTextColor\"", activeJson);
+            Assert.Contains("#FFFFFF", activeJson);
+            Assert.Contains("\"TemperatureHistoryTheme\"", activeJson);
+            Assert.Contains("\"Light\"", activeJson);
+        }
+
+        [Fact]
+        public void LoadSettings_AfterRecovery_SubsequentReadsDoNotCreateAdditionalBackups()
+        {
+            var store = CreateStore();
+            string settingsFilePath = GetSettingsFilePath();
+            File.WriteAllText(settingsFilePath, "{ invalid json }");
+
+            store.LoadIconTextColor();
+            store.LoadTemperatureHistoryTheme();
+            store.LoadStartMinimized();
+
+            string[] backupFiles = Directory.GetFiles(_tempDirectory, "settings.json.corrupt-*");
+            Assert.Single(backupFiles);
+
+            store.LoadIconTextColor();
+            store.LoadTemperatureHistoryTheme();
+            store.LoadStartMinimized();
+
+            backupFiles = Directory.GetFiles(_tempDirectory, "settings.json.corrupt-*");
+            Assert.Single(backupFiles);
+        }
+
+        [Fact]
+        public void LoadIconTextColor_BackupFails_PreservesCorruptedSettingsFile()
+        {
+            string settingsFilePath = GetSettingsFilePath();
+            File.WriteAllText(settingsFilePath, "{ invalid json }");
+            string originalContent = File.ReadAllText(settingsFilePath);
+
+            var store = new AppSettingsStore(settingsFilePath, (src, dest) => throw new IOException("Simulated copy failure"));
+
+            Color result = store.LoadIconTextColor();
+
+            Assert.Equal(Color.White, result);
+
+            string currentContent = File.ReadAllText(settingsFilePath);
+            Assert.Equal(originalContent, currentContent);
+
+            string[] backupFiles = Directory.GetFiles(_tempDirectory, "settings.json.corrupt-*");
+            Assert.Empty(backupFiles);
+        }
     }
 }
