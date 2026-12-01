@@ -25,7 +25,7 @@ namespace BlackIceGPUTemp.Application
         private Icon? _currentIcon;
         private readonly CancellationTokenSource _cancellationTokenSource = new();
         private readonly MonitoringShutdownState _shutdownState;
-        private readonly Control _uiDispatcher = new();
+        private readonly UiThreadDispatcher _uiDispatcher;
         private readonly MonitoringReadExecutor _readExecutor;
         private readonly MonitoringReadTrigger _readTrigger;
         private GpuMonitoringSession? _session;
@@ -56,15 +56,15 @@ namespace BlackIceGPUTemp.Application
             };
             _currentIcon = _notifyIcon.Icon;
 
+            _shutdownState = new MonitoringShutdownState(_cancellationTokenSource);
+            _uiDispatcher = new UiThreadDispatcher(_shutdownState);
+
             _notifyIcon.MouseClick += OnNotifyIconMouseClick;
             _notifyIcon.MouseDoubleClick += OnNotifyIconMouseDoubleClick;
 
             _timer = new Timer { Interval = TimerIntervalMs };
             _timer.Tick += OnTimerTick;
 
-            _ = _uiDispatcher.Handle;
-
-            _shutdownState = new MonitoringShutdownState(_cancellationTokenSource);
             _readExecutor = new MonitoringReadExecutor(action => Task.Run(action));
             _readTrigger = new MonitoringReadTrigger(_readExecutor);
             _displayUpdater = new MonitoringDisplayUpdater(
@@ -342,58 +342,12 @@ namespace BlackIceGPUTemp.Application
 
         private void InvokeOnUiThread(Action action)
         {
-            if (_shutdownState.IsDisposing)
-            {
-                return;
-            }
-
-            try
-            {
-                _uiDispatcher.BeginInvoke(() =>
-                {
-                    if (_shutdownState.IsDisposing)
-                    {
-                        return;
-                    }
-                    action();
-                });
-            }
-            catch (ObjectDisposedException)
-            {
-                // Intentionally swallow: expected when UI dispatcher is disposed during shutdown
-            }
-            catch (InvalidOperationException)
-            {
-                // Intentionally swallow: expected when UI dispatcher is unavailable during shutdown
-            }
+            _uiDispatcher.InvokeOnUiThread(action);
         }
 
         private void InvokeOnUiThreadSync(Action action)
         {
-            if (_shutdownState.IsDisposing)
-            {
-                return;
-            }
-
-            try
-            {
-                if (_uiDispatcher.InvokeRequired)
-                {
-                    _uiDispatcher.Invoke(action);
-                }
-                else
-                {
-                    action();
-                }
-            }
-            catch (ObjectDisposedException)
-            {
-                // Intentionally swallow: expected when UI dispatcher is disposed during shutdown
-            }
-            catch (InvalidOperationException)
-            {
-                // Intentionally swallow: expected when UI dispatcher is unavailable during shutdown
-            }
+            _uiDispatcher.InvokeOnUiThreadSync(action);
         }
 
         private void OnTimerTick(object? sender, EventArgs e)
