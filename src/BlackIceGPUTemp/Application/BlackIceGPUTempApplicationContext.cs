@@ -10,8 +10,8 @@ using BlackIceGPUTemp.Monitoring.Abstractions;
 using BlackIceGPUTemp.Monitoring.History;
 using BlackIceGPUTemp.Monitoring.Runtime;
 using BlackIceGPUTemp.Settings;
-using BlackIceGPUTemp.Tray;
 using BlackIceGPUTemp.UI;
+using BlackIceGPUTemp.UI.Display;
 
 namespace BlackIceGPUTemp.Application
 {

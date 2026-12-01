@@ -1,6 +1,6 @@
 using System;
 using BlackIceGPUTemp.Monitoring.Abstractions;
-using BlackIceGPUTemp.Tray;
+using BlackIceGPUTemp.UI.Display;
 using Xunit;
 
 namespace BlackIceGPUTemp.Tests

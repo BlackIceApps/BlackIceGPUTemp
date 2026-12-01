@@ -1,7 +1,7 @@
 using System;
 using BlackIceGPUTemp.Monitoring.Abstractions;
 
-namespace BlackIceGPUTemp.Tray
+namespace BlackIceGPUTemp.UI.Display
 {
     internal static class TemperatureDisplayState
     {
