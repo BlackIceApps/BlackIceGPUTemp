@@ -2,7 +2,7 @@ using System;
 using BlackIceGPUTemp.Logging;
 using BlackIceGPUTemp.Monitoring.Abstractions;
 
-namespace BlackIceGPUTemp.Tray
+namespace BlackIceGPUTemp.Application
 {
     internal sealed class MonitoringShutdownCleanup
     {
