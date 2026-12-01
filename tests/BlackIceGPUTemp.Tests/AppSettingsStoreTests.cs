@@ -336,33 +336,7 @@ namespace BlackIceGPUTemp.Tests
             Assert.Contains("#FFFFFF", json);
         }
 
-        [Fact]
-        public void SaveIconTextColor_DoesNotOverwriteInvalidJson()
-        {
-            var store = CreateStore();
-            File.WriteAllText(GetSettingsFilePath(), "{ invalid json }");
 
-            var ex = Record.Exception(() => store.SaveIconTextColor(Color.Blue));
-
-            Assert.Null(ex);
-
-            string json = File.ReadAllText(GetSettingsFilePath());
-            Assert.Equal("{ invalid json }", json);
-        }
-
-        [Fact]
-        public void SaveTemperatureHistoryTheme_DoesNotOverwriteInvalidJson()
-        {
-            var store = CreateStore();
-            File.WriteAllText(GetSettingsFilePath(), "{ invalid json }");
-
-            var ex = Record.Exception(() => store.SaveTemperatureHistoryTheme(TemperatureHistoryTheme.Dark));
-
-            Assert.Null(ex);
-
-            string json = File.ReadAllText(GetSettingsFilePath());
-            Assert.Equal("{ invalid json }", json);
-        }
 
         [Fact]
         public void SaveSettings_AtomicWrite_CreatesTempFileAndReplacesTarget()
@@ -546,6 +520,30 @@ namespace BlackIceGPUTemp.Tests
 
             Assert.Null(ex);
             Assert.False(store.LoadStartMinimized());
+        }
+
+        [Fact]
+        public void SaveStartMinimized_CorruptedJson_CreatesBackupAndRecoversSettings()
+        {
+            var store = CreateStore();
+            string settingsFilePath = GetSettingsFilePath();
+            File.WriteAllText(settingsFilePath, "{ invalid json }");
+
+            var ex = Record.Exception(() => store.SaveStartMinimized(true));
+
+            Assert.Null(ex);
+
+            string[] backupFiles = Directory.GetFiles(_tempDirectory, "settings.json.corrupt-*");
+            Assert.Single(backupFiles);
+            Assert.Equal("{ invalid json }", File.ReadAllText(backupFiles[0]));
+
+            string activeJson = File.ReadAllText(settingsFilePath);
+            Assert.Contains("\"StartMinimized\"", activeJson);
+            Assert.Contains("true", activeJson);
+
+            Assert.True(store.LoadStartMinimized());
+            Assert.Equal(Color.White.ToArgb(), store.LoadIconTextColor().ToArgb());
+            Assert.Equal(TemperatureHistoryTheme.Light, store.LoadTemperatureHistoryTheme());
         }
     }
 }
