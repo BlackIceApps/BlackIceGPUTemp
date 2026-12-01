@@ -2,7 +2,7 @@ using System;
 using System.Threading;
 using BlackIceGPUTemp.Monitoring.Abstractions;
 
-namespace BlackIceGPUTemp.Tray
+namespace BlackIceGPUTemp.Monitoring.Runtime
 {
     internal sealed class MonitoringLifecycleOwner
     {
