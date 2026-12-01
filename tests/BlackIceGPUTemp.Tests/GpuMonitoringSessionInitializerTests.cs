@@ -211,7 +211,7 @@ namespace BlackIceGPUTemp.Tests
         }
 
         [Fact]
-        public void TryInitializeSession_CancellationAfterRegistration_DoesNotCallDisconnectTwice()
+        public void TryInitializeSession_CancellationBeforeRegistration_DisconnectsProviderOnce()
         {
             var monitorService = CreateMonitorService(_ => (true, CreateReading(), null));
             var lifecycle = new FakeLifecycle();
@@ -231,17 +231,25 @@ namespace BlackIceGPUTemp.Tests
         [Fact]
         public void TryInitializeSession_PassesCorrectParametersToReadCycle()
         {
-            var monitorService = CreateMonitorService(_ => (true, CreateReading(), null));
+            var expectedReading = CreateReading(65.5);
+            var monitorService = CreateMonitorService(_ => (true, expectedReading, null));
             var lifecycle = new FakeLifecycle();
             var result = CreateSuccessResult(monitorService, lifecycle);
             var clock = new FakeClock();
             var historyBuffer = new TemperatureHistoryBuffer(clock);
-            var receivedProviderId = "";
-            var receivedDeviceId = "";
-            var receivedDeviceName = "";
+            string? capturedDeviceName = null;
+            bool? capturedSuccess = null;
+            TemperatureReading? capturedReading = null;
+            string? capturedError = null;
             var initializer = CreateInitializer(
                 historyBuffer: historyBuffer,
-                updateDisplay: (deviceName, success, reading, error) => { },
+                updateDisplay: (deviceName, success, reading, error) =>
+                {
+                    capturedDeviceName = deviceName;
+                    capturedSuccess = success;
+                    capturedReading = reading;
+                    capturedError = error;
+                },
                 reportReadError: ex => { },
                 safeDisconnect: (l, m) => { });
 
@@ -250,6 +258,11 @@ namespace BlackIceGPUTemp.Tests
             Assert.NotNull(session);
             clock.Advance(TimeSpan.FromMinutes(10));
             session.ReadCycle.Execute(CancellationToken.None, () => false);
+
+            Assert.Equal("Test GPU", capturedDeviceName);
+            Assert.True(capturedSuccess);
+            Assert.Same(expectedReading, capturedReading);
+            Assert.Null(capturedError);
         }
 
         [Fact]
