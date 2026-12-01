@@ -4,12 +4,12 @@ using BlackIceGPUTemp.Monitoring;
 using BlackIceGPUTemp.Monitoring.Abstractions;
 using BlackIceGPUTemp.Monitoring.History;
 
-namespace BlackIceGPUTemp.Tray
+namespace BlackIceGPUTemp.Monitoring.Runtime
 {
     internal sealed class MonitoringReadCycle
     {
         private readonly HardwareMonitorService _monitorService;
-        private readonly MonitoringDisplayUpdater _displayUpdater;
+        private readonly Action<string, bool, TemperatureReading?, string?> _updateDisplay;
         private readonly Action<Exception> _reportError;
         private readonly string _providerId;
         private readonly string _deviceId;
@@ -18,7 +18,7 @@ namespace BlackIceGPUTemp.Tray
 
         public MonitoringReadCycle(
             HardwareMonitorService monitorService,
-            MonitoringDisplayUpdater displayUpdater,
+            Action<string, bool, TemperatureReading?, string?> updateDisplay,
             Action<Exception> reportError,
             string providerId,
             string deviceId,
@@ -26,7 +26,7 @@ namespace BlackIceGPUTemp.Tray
             TemperatureHistoryBuffer historyBuffer)
         {
             _monitorService = monitorService ?? throw new ArgumentNullException(nameof(monitorService));
-            _displayUpdater = displayUpdater ?? throw new ArgumentNullException(nameof(displayUpdater));
+            _updateDisplay = updateDisplay ?? throw new ArgumentNullException(nameof(updateDisplay));
             _reportError = reportError ?? throw new ArgumentNullException(nameof(reportError));
             _providerId = providerId ?? throw new ArgumentNullException(nameof(providerId));
             _deviceId = deviceId ?? throw new ArgumentNullException(nameof(deviceId));
@@ -66,7 +66,7 @@ namespace BlackIceGPUTemp.Tray
                     _historyBuffer.AddGap();
                 }
 
-                _displayUpdater.Update(_deviceName, success, reading, error);
+                _updateDisplay(_deviceName, success, reading, error);
             }
             catch (OperationCanceledException ex)
             {
@@ -106,7 +106,7 @@ namespace BlackIceGPUTemp.Tray
 
             _historyBuffer.AddGap();
 
-            _displayUpdater.Update(_deviceName, false, null);
+            _updateDisplay(_deviceName, false, null, null);
         }
     }
 }

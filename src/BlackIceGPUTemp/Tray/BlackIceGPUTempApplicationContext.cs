@@ -371,7 +371,7 @@ namespace BlackIceGPUTemp.Tray
 
             var readCycle = new MonitoringReadCycle(
                 monitorService,
-                _displayUpdater,
+                _displayUpdater.Update,
                 ex => Logger.LogError("Error reading temperature", ex),
                 providerId,
                 deviceId,

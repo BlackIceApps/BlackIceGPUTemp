@@ -4,6 +4,7 @@ using System.Threading;
 using BlackIceGPUTemp.Monitoring;
 using BlackIceGPUTemp.Monitoring.Abstractions;
 using BlackIceGPUTemp.Monitoring.History;
+using BlackIceGPUTemp.Monitoring.Runtime;
 using BlackIceGPUTemp.Tray;
 using Xunit;
 
@@ -74,8 +75,13 @@ namespace BlackIceGPUTemp.Tests
             string deviceId = "test-device",
             string deviceName = "Test GPU")
         {
-            var displayUpdater = new MonitoringDisplayUpdater(_dispatcher, _updateTooltip, _updateIcon, _reportError);
-            return new MonitoringReadCycle(monitorService, displayUpdater, _reportError, providerId, deviceId, deviceName, historyBuffer);
+            var updateDisplay = new Action<string, bool, TemperatureReading?, string?>(
+                (deviceName, success, reading, error) =>
+                {
+                    var displayUpdater = new MonitoringDisplayUpdater(_dispatcher, _updateTooltip, _updateIcon, _reportError);
+                    displayUpdater.Update(deviceName, success, reading, error);
+                });
+            return new MonitoringReadCycle(monitorService, updateDisplay, _reportError, providerId, deviceId, deviceName, historyBuffer);
         }
 
         private HardwareMonitorService CreateMonitorService(Func<CancellationToken, (bool success, TemperatureReading? reading, string? error)> readFunc)
@@ -504,11 +510,16 @@ namespace BlackIceGPUTemp.Tests
         [Fact]
         public void Constructor_NullMonitorService_ThrowsArgumentNullException()
         {
-            var displayUpdater = new MonitoringDisplayUpdater(_dispatcher, _updateTooltip, _updateIcon, _reportError);
+            var updateDisplay = new Action<string, bool, TemperatureReading?, string?>(
+                (deviceName, success, reading, error) =>
+                {
+                    var displayUpdater = new MonitoringDisplayUpdater(_dispatcher, _updateTooltip, _updateIcon, _reportError);
+                    displayUpdater.Update(deviceName, success, reading, error);
+                });
             var historyBuffer = new TemperatureHistoryBuffer(new StopwatchClock());
             Assert.Throws<ArgumentNullException>(() => new MonitoringReadCycle(
                 null!,
-                displayUpdater,
+                updateDisplay,
                 _reportError,
                 "provider",
                 "device",
@@ -517,7 +528,7 @@ namespace BlackIceGPUTemp.Tests
         }
 
         [Fact]
-        public void Constructor_NullDisplayUpdater_ThrowsArgumentNullException()
+        public void Constructor_NullUpdateDisplay_ThrowsArgumentNullException()
         {
             var monitorService = CreateMonitorService(_ => (true, CreateReading(), null));
             var historyBuffer = new TemperatureHistoryBuffer(new StopwatchClock());
@@ -535,11 +546,16 @@ namespace BlackIceGPUTemp.Tests
         public void Constructor_NullReportError_ThrowsArgumentNullException()
         {
             var monitorService = CreateMonitorService(_ => (true, CreateReading(), null));
-            var displayUpdater = new MonitoringDisplayUpdater(_dispatcher, _updateTooltip, _updateIcon, _reportError);
+            var updateDisplay = new Action<string, bool, TemperatureReading?, string?>(
+                (deviceName, success, reading, error) =>
+                {
+                    var displayUpdater = new MonitoringDisplayUpdater(_dispatcher, _updateTooltip, _updateIcon, _reportError);
+                    displayUpdater.Update(deviceName, success, reading, error);
+                });
             var historyBuffer = new TemperatureHistoryBuffer(new StopwatchClock());
             Assert.Throws<ArgumentNullException>(() => new MonitoringReadCycle(
                 monitorService,
-                displayUpdater,
+                updateDisplay,
                 null!,
                 "provider",
                 "device",
@@ -551,11 +567,16 @@ namespace BlackIceGPUTemp.Tests
         public void Constructor_NullProviderId_ThrowsArgumentNullException()
         {
             var monitorService = CreateMonitorService(_ => (true, CreateReading(), null));
-            var displayUpdater = new MonitoringDisplayUpdater(_dispatcher, _updateTooltip, _updateIcon, _reportError);
+            var updateDisplay = new Action<string, bool, TemperatureReading?, string?>(
+                (deviceName, success, reading, error) =>
+                {
+                    var displayUpdater = new MonitoringDisplayUpdater(_dispatcher, _updateTooltip, _updateIcon, _reportError);
+                    displayUpdater.Update(deviceName, success, reading, error);
+                });
             var historyBuffer = new TemperatureHistoryBuffer(new StopwatchClock());
             Assert.Throws<ArgumentNullException>(() => new MonitoringReadCycle(
                 monitorService,
-                displayUpdater,
+                updateDisplay,
                 _reportError,
                 null!,
                 "device",
@@ -567,11 +588,16 @@ namespace BlackIceGPUTemp.Tests
         public void Constructor_NullDeviceId_ThrowsArgumentNullException()
         {
             var monitorService = CreateMonitorService(_ => (true, CreateReading(), null));
-            var displayUpdater = new MonitoringDisplayUpdater(_dispatcher, _updateTooltip, _updateIcon, _reportError);
+            var updateDisplay = new Action<string, bool, TemperatureReading?, string?>(
+                (deviceName, success, reading, error) =>
+                {
+                    var displayUpdater = new MonitoringDisplayUpdater(_dispatcher, _updateTooltip, _updateIcon, _reportError);
+                    displayUpdater.Update(deviceName, success, reading, error);
+                });
             var historyBuffer = new TemperatureHistoryBuffer(new StopwatchClock());
             Assert.Throws<ArgumentNullException>(() => new MonitoringReadCycle(
                 monitorService,
-                displayUpdater,
+                updateDisplay,
                 _reportError,
                 "provider",
                 null!,
@@ -583,11 +609,16 @@ namespace BlackIceGPUTemp.Tests
         public void Constructor_NullDeviceName_ThrowsArgumentNullException()
         {
             var monitorService = CreateMonitorService(_ => (true, CreateReading(), null));
-            var displayUpdater = new MonitoringDisplayUpdater(_dispatcher, _updateTooltip, _updateIcon, _reportError);
+            var updateDisplay = new Action<string, bool, TemperatureReading?, string?>(
+                (deviceName, success, reading, error) =>
+                {
+                    var displayUpdater = new MonitoringDisplayUpdater(_dispatcher, _updateTooltip, _updateIcon, _reportError);
+                    displayUpdater.Update(deviceName, success, reading, error);
+                });
             var historyBuffer = new TemperatureHistoryBuffer(new StopwatchClock());
             Assert.Throws<ArgumentNullException>(() => new MonitoringReadCycle(
                 monitorService,
-                displayUpdater,
+                updateDisplay,
                 _reportError,
                 "provider",
                 "device",
@@ -599,10 +630,15 @@ namespace BlackIceGPUTemp.Tests
         public void Constructor_NullHistoryBuffer_ThrowsArgumentNullException()
         {
             var monitorService = CreateMonitorService(_ => (true, CreateReading(), null));
-            var displayUpdater = new MonitoringDisplayUpdater(_dispatcher, _updateTooltip, _updateIcon, _reportError);
+            var updateDisplay = new Action<string, bool, TemperatureReading?, string?>(
+                (deviceName, success, reading, error) =>
+                {
+                    var displayUpdater = new MonitoringDisplayUpdater(_dispatcher, _updateTooltip, _updateIcon, _reportError);
+                    displayUpdater.Update(deviceName, success, reading, error);
+                });
             Assert.Throws<ArgumentNullException>(() => new MonitoringReadCycle(
                 monitorService,
-                displayUpdater,
+                updateDisplay,
                 _reportError,
                 "provider",
                 "device",
