@@ -873,5 +873,39 @@ namespace BlackIceGPUTemp.Tests
             string[] backupFiles = Directory.GetFiles(_tempDirectory, "settings.json.corrupt-*");
             Assert.Empty(backupFiles);
         }
+
+        [Fact]
+        public void LoadIconTextColor_AtomicWriteFails_PreservesCorruptedSettingsFile()
+        {
+            string settingsFilePath = GetSettingsFilePath();
+            File.WriteAllText(settingsFilePath, "{ invalid json }");
+            string originalContent = File.ReadAllText(settingsFilePath);
+
+            var originalAttributes = File.GetAttributes(settingsFilePath);
+            File.SetAttributes(settingsFilePath, FileAttributes.ReadOnly);
+
+            try
+            {
+                var store = CreateStore();
+
+                Color result = store.LoadIconTextColor();
+
+                Assert.Equal(Color.White, result);
+
+                string[] backupFiles = Directory.GetFiles(_tempDirectory, "settings.json.corrupt-*");
+                Assert.Single(backupFiles);
+                Assert.Equal(originalContent, File.ReadAllText(backupFiles[0]));
+
+                string currentContent = File.ReadAllText(settingsFilePath);
+                Assert.Equal(originalContent, currentContent);
+
+                string[] tempFiles = Directory.GetFiles(_tempDirectory, "*.tmp");
+                Assert.Empty(tempFiles);
+            }
+            finally
+            {
+                File.SetAttributes(settingsFilePath, originalAttributes);
+            }
+        }
     }
 }
