@@ -486,5 +486,66 @@ namespace BlackIceGPUTemp.Tests
             Assert.Contains("true", json);
             Assert.Contains("Dark", json);
         }
+
+        [Fact]
+        public void SaveStartMinimized_TrueThenFalse_PersistsFalseInJson()
+        {
+            var store = CreateStore();
+
+            store.SaveStartMinimized(true);
+            store.SaveStartMinimized(false);
+
+            string json = File.ReadAllText(GetSettingsFilePath());
+            Assert.Contains("\"StartMinimized\"", json);
+            Assert.Contains("false", json);
+
+            bool loaded = store.LoadStartMinimized();
+            Assert.False(loaded);
+        }
+
+        [Fact]
+        public void LoadStartMinimized_MissingProperty_ReturnsFalse()
+        {
+            File.WriteAllText(GetSettingsFilePath(), "{\"IconTextColor\": \"#FF0000\", \"TemperatureHistoryTheme\": \"Light\"}");
+            var store = CreateStore();
+
+            bool result = store.LoadStartMinimized();
+
+            Assert.False(result);
+        }
+
+        [Fact]
+        public void LoadStartMinimized_ExplicitTrue_ReturnsTrue()
+        {
+            File.WriteAllText(GetSettingsFilePath(), "{\"IconTextColor\": \"#FF0000\", \"StartMinimized\": true, \"TemperatureHistoryTheme\": \"Light\"}");
+            var store = CreateStore();
+
+            bool result = store.LoadStartMinimized();
+
+            Assert.True(result);
+        }
+
+        [Fact]
+        public void LoadStartMinimized_ExplicitFalse_ReturnsFalse()
+        {
+            File.WriteAllText(GetSettingsFilePath(), "{\"IconTextColor\": \"#FF0000\", \"StartMinimized\": false, \"TemperatureHistoryTheme\": \"Light\"}");
+            var store = CreateStore();
+
+            bool result = store.LoadStartMinimized();
+
+            Assert.False(result);
+        }
+
+        [Fact]
+        public void LoadStartMinimized_InvalidType_ReturnsFalseDoesNotThrow()
+        {
+            File.WriteAllText(GetSettingsFilePath(), "{\"IconTextColor\": \"#FF0000\", \"StartMinimized\": \"abc\", \"TemperatureHistoryTheme\": \"Light\"}");
+            var store = CreateStore();
+
+            var ex = Record.Exception(() => store.LoadStartMinimized());
+
+            Assert.Null(ex);
+            Assert.False(store.LoadStartMinimized());
+        }
     }
 }

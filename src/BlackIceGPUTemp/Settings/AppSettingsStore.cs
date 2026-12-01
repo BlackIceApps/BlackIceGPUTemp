@@ -362,7 +362,7 @@ namespace BlackIceGPUTemp.Settings
             [DataMember(Name = "IconTextColor", Order = 0)]
             public string? IconTextColor { get; set; }
 
-            [DataMember(Name = "StartMinimized", Order = 1, EmitDefaultValue = false)]
+            [DataMember(Name = "StartMinimized", Order = 1)]
             public bool StartMinimized { get; set; }
 
             [DataMember(Name = "TemperatureHistoryTheme", Order = 2, EmitDefaultValue = false)]
