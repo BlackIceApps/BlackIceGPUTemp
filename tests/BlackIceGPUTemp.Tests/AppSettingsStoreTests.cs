@@ -623,6 +623,7 @@ namespace BlackIceGPUTemp.Tests
             File.WriteAllText(settingsFilePath, "{\"IconTextColor\": \"#FF0000\", \"StartMinimized\": false, \"TemperatureHistoryTheme\": \"Dark\"}");
             string originalContent = File.ReadAllText(settingsFilePath);
 
+            var originalAttributes = File.GetAttributes(settingsFilePath);
             File.SetAttributes(settingsFilePath, FileAttributes.ReadOnly);
 
             try
@@ -642,7 +643,7 @@ namespace BlackIceGPUTemp.Tests
             }
             finally
             {
-                File.SetAttributes(settingsFilePath, FileAttributes.Normal);
+                File.SetAttributes(settingsFilePath, originalAttributes);
             }
         }
 
