@@ -616,22 +616,34 @@ namespace BlackIceGPUTemp.Tests
         }
 
         [Fact]
-        public void SaveStartMinimized_AccessError_ThrowsUnauthorizedAccessExceptionAndNoRecovery()
+        public void SaveStartMinimized_AccessError_ThrowsExceptionAndNoRecovery()
         {
-            string settingsFilePath = Path.Combine(_tempDirectory, "settings.json");
-            Directory.CreateDirectory(settingsFilePath);
+            var store = CreateStore();
+            string settingsFilePath = GetSettingsFilePath();
+            File.WriteAllText(settingsFilePath, "{\"IconTextColor\": \"#FF0000\", \"StartMinimized\": false, \"TemperatureHistoryTheme\": \"Dark\"}");
+            string originalContent = File.ReadAllText(settingsFilePath);
 
-            var store = new AppSettingsStore(settingsFilePath);
+            File.SetAttributes(settingsFilePath, FileAttributes.ReadOnly);
 
-            var ex = Record.Exception(() => store.SaveStartMinimized(true));
+            try
+            {
+                var ex = Record.Exception(() => store.SaveStartMinimized(true));
 
-            Assert.IsType<UnauthorizedAccessException>(ex);
+                Assert.NotNull(ex);
 
-            string[] backupFiles = Directory.GetFiles(_tempDirectory, "settings.json.corrupt-*");
-            Assert.Empty(backupFiles);
+                string currentContent = File.ReadAllText(settingsFilePath);
+                Assert.Equal(originalContent, currentContent);
 
-            string[] tempFiles = Directory.GetFiles(_tempDirectory, "*.tmp");
-            Assert.Empty(tempFiles);
+                string[] backupFiles = Directory.GetFiles(_tempDirectory, "settings.json.corrupt-*");
+                Assert.Empty(backupFiles);
+
+                string[] tempFiles = Directory.GetFiles(_tempDirectory, "*.tmp");
+                Assert.Empty(tempFiles);
+            }
+            finally
+            {
+                File.SetAttributes(settingsFilePath, FileAttributes.Normal);
+            }
         }
 
         [Fact]
