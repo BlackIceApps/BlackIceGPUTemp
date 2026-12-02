@@ -174,7 +174,9 @@ namespace BlackIceGPUTemp.UI
                 var graphics = e.Graphics;
                 var bounds = e.ImageRectangle;
 
-                var backColor = e.Item.Selected ? ColorTable.CheckSelectedBackground : ColorTable.CheckBackground;
+                var menuItem = e.Item as ToolStripMenuItem;
+                var isChecked = menuItem?.Checked == true;
+                var backColor = isChecked ? ColorTable.CheckSelectedBackground : ColorTable.CheckBackground;
                 using (var brush = new SolidBrush(backColor))
                 {
                     graphics.FillRectangle(brush, bounds);
