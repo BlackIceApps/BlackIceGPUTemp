@@ -1,5 +1,3 @@
-using System;
-
 namespace BlackIceGPUTemp.Monitoring.Providers.Amd.Native
 {
     /// <summary>
