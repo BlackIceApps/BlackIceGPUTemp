@@ -154,6 +154,7 @@ namespace BlackIceGPUTemp.UI
                     _renderer.Theme = value;
                     _menuRenderer.Theme = value;
                     ApplyFormBackground();
+                    _menuStrip.Invalidate();
                     Invalidate();
                     ThemeChanged?.Invoke(this, EventArgs.Empty);
                 }

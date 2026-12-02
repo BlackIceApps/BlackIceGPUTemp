@@ -1,4 +1,3 @@
-using System;
 using System.Drawing;
 using System.Windows.Forms;
 using BlackIceGPUTemp.Settings;
@@ -196,7 +195,6 @@ namespace BlackIceGPUTemp.UI
             private static readonly Color SelectedBackColor = ColorTranslator.FromHtml("#094771");
             private static readonly Color SelectedBorderColor = ColorTranslator.FromHtml("#007ACC");
             private static readonly Color SeparatorColor = ColorTranslator.FromHtml("#3F3F46");
-            private static readonly Color BorderColor = ColorTranslator.FromHtml("#3F3F46");
             private static readonly Color ImageMarginBackColor = ColorTranslator.FromHtml("#252526");
             private static readonly Color PressedBackColor = ColorTranslator.FromHtml("#007ACC");
             private static readonly Color PressedBorderColor = ColorTranslator.FromHtml("#005A9E");
