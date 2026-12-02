@@ -49,40 +49,28 @@ namespace BlackIceGPUTemp.Settings
         {
             try
             {
-                using (var stream = File.OpenRead(_settingsFilePath))
+                SettingsData data = LoadSettingsDataOrDefault();
+
+                if (string.IsNullOrEmpty(data.IconTextColor))
                 {
-                    var serializer = new DataContractJsonSerializer(typeof(SettingsData));
-                    var data = (SettingsData?)serializer.ReadObject(stream);
-
-                    if (data == null)
-                    {
-                        Logger.LogWarn("Settings file contains invalid JSON (null data)");
-                        return Color.White;
-                    }
-
-                    if (string.IsNullOrEmpty(data.IconTextColor))
-                    {
-                        Logger.LogWarn("Settings file missing IconTextColor field or value is empty");
-                        return Color.White;
-                    }
-
-                    Color parsed;
-                    if (!TryParseColor(data.IconTextColor!, out parsed))
-                    {
-                        Logger.LogWarn($"Invalid IconTextColor value: {data.IconTextColor}");
-                        return Color.White;
-                    }
-                    return parsed;
+                    Logger.LogWarn("Settings file missing IconTextColor field or value is empty");
+                    return Color.White;
                 }
+
+                Color parsed;
+                if (!TryParseColor(data.IconTextColor!, out parsed))
+                {
+                    Logger.LogWarn($"Invalid IconTextColor value: {data.IconTextColor}");
+                    return Color.White;
+                }
+                return parsed;
             }
             catch (FileNotFoundException)
             {
-                // Intentionally swallow: settings file not found is expected on first run
                 return Color.White;
             }
             catch (DirectoryNotFoundException)
             {
-                // Intentionally swallow: settings directory not found is expected on first run
                 return Color.White;
             }
             catch (Exception ex)
@@ -111,44 +99,32 @@ namespace BlackIceGPUTemp.Settings
         {
             try
             {
-                using (var stream = File.OpenRead(_settingsFilePath))
+                SettingsData data = LoadSettingsDataOrDefault();
+
+                if (string.IsNullOrEmpty(data.TemperatureHistoryTheme))
                 {
-                    var serializer = new DataContractJsonSerializer(typeof(SettingsData));
-                    var data = (SettingsData?)serializer.ReadObject(stream);
-
-                    if (data == null)
-                    {
-                        Logger.LogWarn("Settings file contains invalid JSON (null data)");
-                        return TemperatureHistoryTheme.Light;
-                    }
-
-                    if (string.IsNullOrEmpty(data.TemperatureHistoryTheme))
-                    {
-                        return TemperatureHistoryTheme.Light;
-                    }
-
-                    string themeValue = data.TemperatureHistoryTheme!.Trim();
-                    if (string.Equals(themeValue, "Light", StringComparison.OrdinalIgnoreCase))
-                    {
-                        return TemperatureHistoryTheme.Light;
-                    }
-                    if (string.Equals(themeValue, "Dark", StringComparison.OrdinalIgnoreCase))
-                    {
-                        return TemperatureHistoryTheme.Dark;
-                    }
-
-                    Logger.LogWarn($"Invalid TemperatureHistoryTheme value: {data.TemperatureHistoryTheme}");
                     return TemperatureHistoryTheme.Light;
                 }
+
+                string themeValue = data.TemperatureHistoryTheme!.Trim();
+                if (string.Equals(themeValue, "Light", StringComparison.OrdinalIgnoreCase))
+                {
+                    return TemperatureHistoryTheme.Light;
+                }
+                if (string.Equals(themeValue, "Dark", StringComparison.OrdinalIgnoreCase))
+                {
+                    return TemperatureHistoryTheme.Dark;
+                }
+
+                Logger.LogWarn($"Invalid TemperatureHistoryTheme value: {data.TemperatureHistoryTheme}");
+                return TemperatureHistoryTheme.Light;
             }
             catch (FileNotFoundException)
             {
-                // Intentionally swallow: settings file not found is expected on first run
                 return TemperatureHistoryTheme.Light;
             }
             catch (DirectoryNotFoundException)
             {
-                // Intentionally swallow: settings directory not found is expected on first run
                 return TemperatureHistoryTheme.Light;
             }
             catch (Exception ex)
@@ -182,27 +158,15 @@ namespace BlackIceGPUTemp.Settings
         {
             try
             {
-                using (var stream = File.OpenRead(_settingsFilePath))
-                {
-                    var serializer = new DataContractJsonSerializer(typeof(SettingsData));
-                    var data = (SettingsData?)serializer.ReadObject(stream);
-
-                    if (data == null)
-                    {
-                        return false;
-                    }
-
-                    return data.StartMinimized;
-                }
+                SettingsData data = LoadSettingsDataOrDefault();
+                return data.StartMinimized;
             }
             catch (FileNotFoundException)
             {
-                // Intentionally swallow: settings file not found is expected on first run
                 return false;
             }
             catch (DirectoryNotFoundException)
             {
-                // Intentionally swallow: settings directory not found is expected on first run
                 return false;
             }
             catch (Exception ex)
@@ -289,61 +253,66 @@ namespace BlackIceGPUTemp.Settings
 
         private SettingsData LoadSettingsDataOrDefault()
         {
-            bool fileExists = File.Exists(_settingsFilePath);
-
-            try
+            lock (_settingsLock)
             {
-                using (var stream = File.OpenRead(_settingsFilePath))
-                {
-                    var serializer = new DataContractJsonSerializer(typeof(SettingsData));
-                    var data = (SettingsData?)serializer.ReadObject(stream);
+                bool fileExists = File.Exists(_settingsFilePath);
 
-                    if (data != null)
+                try
+                {
+                    using (var stream = File.OpenRead(_settingsFilePath))
                     {
-                        return data;
+                        var serializer = new DataContractJsonSerializer(typeof(SettingsData));
+                        var data = (SettingsData?)serializer.ReadObject(stream);
+
+                        if (data != null)
+                        {
+                            return data;
+                        }
                     }
                 }
-            }
-            catch (FileNotFoundException)
-            {
-                // Intentionally swallow: settings file not found is expected on first run
-            }
-            catch (DirectoryNotFoundException)
-            {
-                // Intentionally swallow: settings directory not found is expected on first run
-            }
-            catch (SerializationException)
-            {
+                catch (FileNotFoundException)
+                {
+                }
+                catch (DirectoryNotFoundException)
+                {
+                }
+                catch (SerializationException)
+                {
+                    if (fileExists)
+                    {
+                        string directory = Path.GetDirectoryName(_settingsFilePath) ?? string.Empty;
+                        string timestamp = DateTime.UtcNow.ToString("yyyyMMddHHmmssfff", System.Globalization.CultureInfo.InvariantCulture);
+                        string guid = Guid.NewGuid().ToString();
+                        string backupFileName = $"settings.json.corrupt-{timestamp}-{guid}";
+                        string backupPath = Path.Combine(directory, backupFileName);
+
+                        _copyFile(_settingsFilePath, backupPath);
+
+                        var defaultData = new SettingsData
+                        {
+                            IconTextColor = "#FFFFFF",
+                            TemperatureHistoryTheme = "Light",
+                            StartMinimized = false
+                        };
+
+                        WriteSettingsAtomically(defaultData);
+
+                        return defaultData;
+                    }
+                }
+
                 if (fileExists)
                 {
-                    string directory = Path.GetDirectoryName(_settingsFilePath) ?? string.Empty;
-                    string timestamp = DateTime.UtcNow.ToString("yyyyMMddHHmmssfff", System.Globalization.CultureInfo.InvariantCulture);
-                    string guid = Guid.NewGuid().ToString();
-                    string backupFileName = $"settings.json.corrupt-{timestamp}-{guid}";
-                    string backupPath = Path.Combine(directory, backupFileName);
-
-                    _copyFile(_settingsFilePath, backupPath);
-
-                    return new SettingsData
-                    {
-                        IconTextColor = "#FFFFFF",
-                        TemperatureHistoryTheme = "Light",
-                        StartMinimized = false
-                    };
+                    throw new InvalidOperationException("Failed to read or deserialize existing settings file");
                 }
-            }
 
-            if (fileExists)
-            {
-                throw new InvalidOperationException("Failed to read or deserialize existing settings file");
+                return new SettingsData
+                {
+                    IconTextColor = ColorToHex(Color.White),
+                    TemperatureHistoryTheme = TemperatureHistoryTheme.Light.ToString(),
+                    StartMinimized = false
+                };
             }
-
-            return new SettingsData
-            {
-                IconTextColor = ColorToHex(Color.White),
-                TemperatureHistoryTheme = TemperatureHistoryTheme.Light.ToString(),
-                StartMinimized = false
-            };
         }
 
         private static bool TryParseColor(string hex, out Color color)
