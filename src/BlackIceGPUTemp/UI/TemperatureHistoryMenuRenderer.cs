@@ -174,6 +174,12 @@ namespace BlackIceGPUTemp.UI
                 var graphics = e.Graphics;
                 var bounds = e.ImageRectangle;
 
+                var backColor = e.Item.Selected ? ColorTable.CheckSelectedBackground : ColorTable.CheckBackground;
+                using (var brush = new SolidBrush(backColor))
+                {
+                    graphics.FillRectangle(brush, bounds);
+                }
+
                 using (var pen = new Pen(TextColor, CheckMarkPenWidth))
                 {
                     graphics.DrawLine(pen,
