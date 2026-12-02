@@ -177,10 +177,19 @@ namespace BlackIceGPUTemp.Application
             if (!_temperatureHistoryForm.Visible)
             {
                 _temperatureHistoryForm.Show();
+                _temperatureHistoryForm.Activate();
+                _temperatureHistoryForm.BringToFront();
             }
-
-            _temperatureHistoryForm.Activate();
-            _temperatureHistoryForm.BringToFront();
+            else if (_temperatureHistoryForm.WindowState == FormWindowState.Minimized)
+            {
+                _temperatureHistoryForm.WindowState = FormWindowState.Normal;
+                _temperatureHistoryForm.Activate();
+                _temperatureHistoryForm.BringToFront();
+            }
+            else
+            {
+                _temperatureHistoryForm.WindowState = FormWindowState.Minimized;
+            }
         }
 
         private void ToggleTemperatureHistoryForm()
