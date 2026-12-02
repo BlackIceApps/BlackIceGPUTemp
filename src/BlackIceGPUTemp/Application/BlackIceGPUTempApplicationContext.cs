@@ -43,6 +43,7 @@ namespace BlackIceGPUTemp.Application
         private bool _initializationFailed = false;
         private Color _iconTextColor = Color.White;
         private string _lastRenderedText = "--";
+        private FormWindowState _lastNonMinimizedWindowState = FormWindowState.Normal;
 
         public BlackIceGPUTempApplicationContext(IGpuMonitoringSessionFactory monitoringSessionFactory)
         {
@@ -83,6 +84,7 @@ namespace BlackIceGPUTemp.Application
             _temperatureHistoryForm.ExitRequested += (_, _) => ExitThread();
             _temperatureHistoryForm.StartupToggleRequested += OnStartupToggleRequested;
             _temperatureHistoryForm.StartMinimizedToggleRequested += OnStartMinimizedToggleRequested;
+            _temperatureHistoryForm.Resize += OnTemperatureHistoryFormResize;
 
             _sessionInitializer = new GpuMonitoringSessionInitializer(
                 _lifecycleOwner,
@@ -182,12 +184,13 @@ namespace BlackIceGPUTemp.Application
             }
             else if (_temperatureHistoryForm.WindowState == FormWindowState.Minimized)
             {
-                _temperatureHistoryForm.WindowState = FormWindowState.Normal;
+                _temperatureHistoryForm.WindowState = _lastNonMinimizedWindowState;
                 _temperatureHistoryForm.Activate();
                 _temperatureHistoryForm.BringToFront();
             }
             else
             {
+                _lastNonMinimizedWindowState = _temperatureHistoryForm.WindowState;
                 _temperatureHistoryForm.WindowState = FormWindowState.Minimized;
             }
         }
@@ -280,6 +283,14 @@ namespace BlackIceGPUTemp.Application
                             MessageBoxIcon.Error);
                     }
                 });
+            }
+        }
+
+        private void OnTemperatureHistoryFormResize(object? sender, EventArgs e)
+        {
+            if (_temperatureHistoryForm.WindowState != FormWindowState.Minimized)
+            {
+                _lastNonMinimizedWindowState = _temperatureHistoryForm.WindowState;
             }
         }
 
