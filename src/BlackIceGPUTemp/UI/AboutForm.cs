@@ -10,6 +10,21 @@ namespace BlackIceGPUTemp.UI
 {
     internal sealed class AboutForm : Form
     {
+        private const int FormWidth = 420;
+        private const int FormHeight = 270;
+
+        private const float RegularFontSize = 10f;
+        private const float BoldFontSize = 16f;
+
+        private const int AppIconSize = 48;
+
+        private const int ContentPadding = 24;
+        private const int IconRightMargin = 16;
+        private const int LicenseBottomMargin = 16;
+        private const int HeaderBottomMargin = 12;
+        private const int DescriptionBottomMargin = 12;
+        private const int NameLabelBottomMargin = 2;
+
         private readonly TemperatureHistoryTheme _theme;
         private readonly Font _fontRegular10;
         private readonly Font _fontBold16;
@@ -18,8 +33,8 @@ namespace BlackIceGPUTemp.UI
         public AboutForm(TemperatureHistoryTheme theme = TemperatureHistoryTheme.Light)
         {
             _theme = theme;
-            _fontRegular10 = new Font("Segoe UI", 10f, FontStyle.Regular, GraphicsUnit.Point);
-            _fontBold16 = new Font("Segoe UI", 16f, FontStyle.Bold, GraphicsUnit.Point);
+            _fontRegular10 = new Font("Segoe UI", RegularFontSize, FontStyle.Regular, GraphicsUnit.Point);
+            _fontBold16 = new Font("Segoe UI", BoldFontSize, FontStyle.Bold, GraphicsUnit.Point);
 
             Text = "About Black Ice GPU Temp";
             FormBorderStyle = FormBorderStyle.FixedDialog;
@@ -27,7 +42,7 @@ namespace BlackIceGPUTemp.UI
             MinimizeBox = false;
             StartPosition = FormStartPosition.CenterParent;
             ShowInTaskbar = false;
-            Size = new System.Drawing.Size(420, 270);
+            Size = new System.Drawing.Size(FormWidth, FormHeight);
             MinimumSize = Size;
             MaximumSize = Size;
             Font = _fontRegular10;
@@ -62,9 +77,9 @@ namespace BlackIceGPUTemp.UI
                 AutoSizeMode = AutoSizeMode.GrowAndShrink,
                 ColumnCount = 2,
                 RowCount = 2,
-                Margin = new Padding(0, 0, 0, 12)
+                Margin = new Padding(0, 0, 0, HeaderBottomMargin)
             };
-            headerLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 48f));
+            headerLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, AppIconSize));
             headerLayout.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
             headerLayout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
             headerLayout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
@@ -73,8 +88,8 @@ namespace BlackIceGPUTemp.UI
             {
                 Image = _iconBitmap,
                 SizeMode = PictureBoxSizeMode.Zoom,
-                Size = new Size(48, 48),
-                Margin = new Padding(0, 0, 16, 0)
+                Size = new Size(AppIconSize, AppIconSize),
+                Margin = new Padding(0, 0, IconRightMargin, 0)
             };
             headerLayout.Controls.Add(iconBox, 0, 0);
             headerLayout.SetRowSpan(iconBox, 2);
@@ -84,7 +99,7 @@ namespace BlackIceGPUTemp.UI
                 Text = "Black Ice GPU Temp",
                 Font = _fontBold16,
                 AutoSize = true,
-                Margin = new Padding(0, 0, 0, 2)
+                Margin = new Padding(0, 0, 0, NameLabelBottomMargin)
             };
             headerLayout.Controls.Add(nameLabel, 1, 0);
 
@@ -100,7 +115,7 @@ namespace BlackIceGPUTemp.UI
             var layout = new TableLayoutPanel
             {
                 Dock = DockStyle.Fill,
-                Padding = new Padding(24),
+                Padding = new Padding(ContentPadding),
                 ColumnCount = 1,
                 RowCount = 5,
                 AutoSize = true
@@ -118,7 +133,7 @@ namespace BlackIceGPUTemp.UI
                 Text = description,
                 Font = _fontRegular10,
                 AutoSize = true,
-                Margin = new Padding(0, 0, 0, 12)
+                Margin = new Padding(0, 0, 0, DescriptionBottomMargin)
             };
             layout.Controls.Add(descLabel, 0, 1);
 
@@ -127,7 +142,7 @@ namespace BlackIceGPUTemp.UI
                 Text = license,
                 Font = _fontRegular10,
                 AutoSize = true,
-                Margin = new Padding(0, 0, 0, 16)
+                Margin = new Padding(0, 0, 0, LicenseBottomMargin)
             };
             layout.Controls.Add(licenseLabel, 0, 2);
 
