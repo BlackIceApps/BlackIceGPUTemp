@@ -24,7 +24,7 @@ namespace BlackIceGPUTemp.UI
         private const int XAxisLabelOffset = 8;
         private const float AxisPenWidth = 1f;
         private const float TemperatureLinePenWidth = 1f;
-        private const int YAxisLabelWidth = 42;
+        internal const int YAxisLabelWidth = 42;
 
         private const int TimeLabelSecondsThresholdMinutes = 2;
         private const int TimeLabelMinutesThresholdMinutes = 5;

@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
 using System.Drawing.Drawing2D;
@@ -23,7 +22,6 @@ namespace BlackIceGPUTemp.UI
         private const int MarginTop = 20;
         private const int MarginBottom = 10;
 
-        private const int YAxisLabelWidth = 42;
         private const int XAxisLabelHeight = 30;
 
         private const int ThemeIconMargin = 8;
@@ -32,7 +30,7 @@ namespace BlackIceGPUTemp.UI
 
         private readonly TemperatureHistoryBuffer _historyBuffer;
         private bool _allowClose = false;
-        private TemperatureHistoryChartRenderer _renderer;
+        private readonly TemperatureHistoryChartRenderer _renderer;
         private Rectangle _themeIconRect;
         private MenuStrip _menuStrip;
         private ToolStripMenuItem _startupMenuItem;
@@ -316,7 +314,7 @@ namespace BlackIceGPUTemp.UI
             int scaledMarginRight = TemperatureHistoryChartCalculator.ScaleForDpi(MarginRight, dpi);
             int scaledMarginTop = TemperatureHistoryChartCalculator.ScaleForDpi(MarginTop, dpi);
             int scaledMarginBottom = TemperatureHistoryChartCalculator.ScaleForDpi(MarginBottom, dpi);
-            int scaledYAxisLabelWidth = TemperatureHistoryChartCalculator.ScaleForDpi(YAxisLabelWidth, dpi);
+            int scaledYAxisLabelWidth = TemperatureHistoryChartCalculator.ScaleForDpi(TemperatureHistoryChartRenderer.YAxisLabelWidth, dpi);
             int scaledXAxisLabelHeight = TemperatureHistoryChartCalculator.ScaleForDpi(XAxisLabelHeight, dpi);
 
             int menuHeight = _menuStrip != null ? _menuStrip.Height : 0;
