@@ -41,6 +41,18 @@ namespace BlackIceGPUTemp.UI
         private const int ThemeButtonSize = 28;
         private const int ThemeButtonCornerRadius = 5;
 
+        private const int TimeLabelSecondsThresholdMinutes = 2;
+        private const int TimeLabelMinutesThresholdMinutes = 5;
+
+        private const int ThemeIconFontSize = 12;
+        private const int EmptyStateFontSize = 12;
+        private const int AxisLabelFontSize = 8;
+
+        private static readonly Color LightThemeButtonBackground = Color.FromArgb(240, 240, 240);
+        private static readonly Color LightThemeButtonBorder = Color.FromArgb(180, 180, 180);
+        private static readonly Color DarkThemeButtonBackground = Color.FromArgb(60, 60, 60);
+        private static readonly Color DarkThemeButtonBorder = Color.FromArgb(100, 100, 100);
+
         private readonly TemperatureHistoryBuffer _historyBuffer;
         private bool _allowClose = false;
         private TemperatureHistoryTheme _theme = TemperatureHistoryTheme.Light;
@@ -358,7 +370,6 @@ namespace BlackIceGPUTemp.UI
         {
             string iconText = _theme == TemperatureHistoryTheme.Light ? "☽" : "☀";
 
-            const int ThemeIconFontSize = 12;
             int scaledCornerRadius = TemperatureHistoryChartCalculator.ScaleForDpi(ThemeButtonCornerRadius, dpi);
 
             using (var font = new Font("Segoe UI Symbol", ThemeIconFontSize, FontStyle.Regular, GraphicsUnit.Point))
@@ -369,13 +380,13 @@ namespace BlackIceGPUTemp.UI
 
                 if (_theme == TemperatureHistoryTheme.Light)
                 {
-                    buttonBackColor = Color.FromArgb(240, 240, 240);
-                    buttonBorderColor = Color.FromArgb(180, 180, 180);
+                    buttonBackColor = LightThemeButtonBackground;
+                    buttonBorderColor = LightThemeButtonBorder;
                 }
                 else
                 {
-                    buttonBackColor = Color.FromArgb(60, 60, 60);
-                    buttonBorderColor = Color.FromArgb(100, 100, 100);
+                    buttonBackColor = DarkThemeButtonBackground;
+                    buttonBorderColor = DarkThemeButtonBorder;
                 }
 
                 using (var backBrush = new SolidBrush(buttonBackColor))
@@ -406,7 +417,7 @@ namespace BlackIceGPUTemp.UI
 
         private void DrawEmptyState(Graphics graphics)
         {
-            using (var font = new Font(FontFamily.GenericSansSerif, 12, FontStyle.Regular))
+            using (var font = new Font(FontFamily.GenericSansSerif, EmptyStateFontSize, FontStyle.Regular))
             using (var brush = new SolidBrush(_palette.EmptyStateText))
             {
                 var text = "No temperature data available";
@@ -453,7 +464,7 @@ namespace BlackIceGPUTemp.UI
             int scaledYAxisLabelWidth = TemperatureHistoryChartCalculator.ScaleForDpi(YAxisLabelWidth, dpi);
 
             using (var pen = new Pen(_palette.AxesAndText, scaledAxisPenWidth))
-            using (var font = new Font(FontFamily.GenericSansSerif, 8, FontStyle.Regular))
+            using (var font = new Font(FontFamily.GenericSansSerif, AxisLabelFontSize, FontStyle.Regular))
             using (var brush = new SolidBrush(_palette.AxesAndText))
             {
                 graphics.DrawLine(pen, chartRect.Left, chartRect.Top, chartRect.Left, chartRect.Bottom);
@@ -493,11 +504,11 @@ namespace BlackIceGPUTemp.UI
 
         private string FormatTimeLabel(TimeSpan timeOffset, double totalRangeMinutes)
         {
-            if (totalRangeMinutes <= 2)
+            if (totalRangeMinutes <= TimeLabelSecondsThresholdMinutes)
             {
                 return $"-{timeOffset.TotalSeconds:F1}s";
             }
-            if (totalRangeMinutes <= 5)
+            if (totalRangeMinutes <= TimeLabelMinutesThresholdMinutes)
             {
                 return $"-{timeOffset.TotalMinutes:F1}min";
             }
