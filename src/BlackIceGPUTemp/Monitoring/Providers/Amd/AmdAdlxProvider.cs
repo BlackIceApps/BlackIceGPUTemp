@@ -393,12 +393,12 @@ namespace BlackIceGPUTemp.Monitoring.Providers.Amd
                 int typeResult = session.GetGpuType(gpu, out int gpuType);
                 if (typeResult == 0)
                 {
-                    switch (gpuType)
+                    switch ((AdlxGpuType)gpuType)
                     {
-                        case 1:
+                        case AdlxGpuType.Integrated:
                             gpuKind = GpuKind.Integrated;
                             break;
-                        case 2:
+                        case AdlxGpuType.Discrete:
                             gpuKind = GpuKind.Discrete;
                             break;
                         default:
