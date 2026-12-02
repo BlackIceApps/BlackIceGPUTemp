@@ -10,20 +10,15 @@ namespace BlackIceGPUTemp.UI
         private static readonly Color MenuBarBackColor = ColorTranslator.FromHtml("#1E1E1E");
         private static readonly Color DropDownBackColor = ColorTranslator.FromHtml("#252526");
         private static readonly Color SelectedBackColor = ColorTranslator.FromHtml("#094771");
-        private static readonly Color SelectedBorderColor = ColorTranslator.FromHtml("#007ACC");
+        private static readonly Color AccentColor = ColorTranslator.FromHtml("#007ACC");
         private static readonly Color SeparatorColor = ColorTranslator.FromHtml("#3F3F46");
-        private static readonly Color ImageMarginBackColor = ColorTranslator.FromHtml("#252526");
-        private static readonly Color PressedBackColor = ColorTranslator.FromHtml("#007ACC");
         private static readonly Color PressedBorderColor = ColorTranslator.FromHtml("#005A9E");
-        private static readonly Color CheckBackColor = ColorTranslator.FromHtml("#252526");
-        private static readonly Color CheckSelectedBackColor = ColorTranslator.FromHtml("#094771");
-        private static readonly Color OverflowButtonBackColor = ColorTranslator.FromHtml("#1E1E1E");
 
-        private static readonly int SeparatorLeftMargin = 24;
-        private static readonly int SeparatorRightMargin = 4;
-        private static readonly int BoundsPixelCorrection = 1;
-        private static readonly int CheckMarkPenWidth = 2;
-        private static readonly int CheckMarkMargin = 3;
+        private const int SeparatorLeftMargin = 24;
+        private const int SeparatorRightMargin = 4;
+        private const int BoundsPixelCorrection = 1;
+        private const int CheckMarkPenWidth = 2;
+        private const int CheckMarkMargin = 3;
 
         private readonly DarkProfessionalColorTable _darkColorTable;
         private readonly ProfessionalColorTable _lightColorTable;
@@ -81,7 +76,7 @@ namespace BlackIceGPUTemp.UI
                     {
                         graphics.FillRectangle(brush, bounds);
                     }
-                    using (var pen = new Pen(SelectedBorderColor))
+                    using (var pen = new Pen(AccentColor))
                     {
                         graphics.DrawRectangle(pen, bounds.X, bounds.Y, bounds.Width - BoundsPixelCorrection, bounds.Height - BoundsPixelCorrection);
                     }
@@ -154,7 +149,7 @@ namespace BlackIceGPUTemp.UI
                 var graphics = e.Graphics;
                 var bounds = e.AffectedBounds;
 
-                using (var brush = new SolidBrush(ImageMarginBackColor))
+                using (var brush = new SolidBrush(DropDownBackColor))
                 {
                     graphics.FillRectangle(brush, bounds);
                 }
@@ -188,17 +183,16 @@ namespace BlackIceGPUTemp.UI
 
                 using (var pen = new Pen(TextColor, CheckMarkPenWidth))
                 {
-                    int margin = CheckMarkMargin;
                     graphics.DrawLine(pen,
-                        bounds.Left + margin,
+                        bounds.Left + CheckMarkMargin,
                         bounds.Top + bounds.Height / 2,
-                        bounds.Left + bounds.Width / 2 - 1,
-                        bounds.Bottom - margin);
+                        bounds.Left + bounds.Width / 2 - BoundsPixelCorrection,
+                        bounds.Bottom - CheckMarkMargin);
                     graphics.DrawLine(pen,
-                        bounds.Left + bounds.Width / 2 - 1,
-                        bounds.Bottom - margin,
-                        bounds.Right - margin,
-                        bounds.Top + margin);
+                        bounds.Left + bounds.Width / 2 - BoundsPixelCorrection,
+                        bounds.Bottom - CheckMarkMargin,
+                        bounds.Right - CheckMarkMargin,
+                        bounds.Top + CheckMarkMargin);
                 }
             }
             else
@@ -215,37 +209,37 @@ namespace BlackIceGPUTemp.UI
             public override Color MenuItemSelected => SelectedBackColor;
             public override Color MenuItemSelectedGradientBegin => SelectedBackColor;
             public override Color MenuItemSelectedGradientEnd => SelectedBackColor;
-            public override Color MenuItemBorder => SelectedBorderColor;
-            public override Color MenuItemPressedGradientBegin => PressedBackColor;
-            public override Color MenuItemPressedGradientEnd => PressedBackColor;
-            public override Color MenuItemPressedGradientMiddle => PressedBackColor;
+            public override Color MenuItemBorder => AccentColor;
+            public override Color MenuItemPressedGradientBegin => AccentColor;
+            public override Color MenuItemPressedGradientEnd => AccentColor;
+            public override Color MenuItemPressedGradientMiddle => AccentColor;
             public override Color SeparatorDark => SeparatorColor;
             public override Color SeparatorLight => SeparatorColor;
-            public override Color ImageMarginGradientBegin => ImageMarginBackColor;
-            public override Color ImageMarginGradientEnd => ImageMarginBackColor;
-            public override Color ImageMarginGradientMiddle => ImageMarginBackColor;
-            public override Color CheckBackground => CheckBackColor;
-            public override Color CheckSelectedBackground => CheckSelectedBackColor;
-            public override Color ButtonSelectedBorder => SelectedBorderColor;
+            public override Color ImageMarginGradientBegin => DropDownBackColor;
+            public override Color ImageMarginGradientEnd => DropDownBackColor;
+            public override Color ImageMarginGradientMiddle => DropDownBackColor;
+            public override Color CheckBackground => DropDownBackColor;
+            public override Color CheckSelectedBackground => SelectedBackColor;
+            public override Color ButtonSelectedBorder => AccentColor;
             public override Color ButtonSelectedGradientBegin => SelectedBackColor;
             public override Color ButtonSelectedGradientEnd => SelectedBackColor;
             public override Color ButtonSelectedGradientMiddle => SelectedBackColor;
             public override Color ButtonSelectedHighlight => SelectedBackColor;
-            public override Color ButtonSelectedHighlightBorder => SelectedBorderColor;
+            public override Color ButtonSelectedHighlightBorder => AccentColor;
             public override Color ButtonPressedBorder => PressedBorderColor;
-            public override Color ButtonPressedGradientBegin => PressedBackColor;
-            public override Color ButtonPressedGradientEnd => PressedBackColor;
-            public override Color ButtonPressedGradientMiddle => PressedBackColor;
-            public override Color ButtonPressedHighlight => PressedBackColor;
+            public override Color ButtonPressedGradientBegin => AccentColor;
+            public override Color ButtonPressedGradientEnd => AccentColor;
+            public override Color ButtonPressedGradientMiddle => AccentColor;
+            public override Color ButtonPressedHighlight => AccentColor;
             public override Color ButtonPressedHighlightBorder => PressedBorderColor;
-            public override Color ButtonCheckedGradientBegin => CheckSelectedBackColor;
-            public override Color ButtonCheckedGradientEnd => CheckSelectedBackColor;
-            public override Color ButtonCheckedGradientMiddle => CheckSelectedBackColor;
-            public override Color ButtonCheckedHighlight => CheckSelectedBackColor;
-            public override Color ButtonCheckedHighlightBorder => SelectedBorderColor;
-            public override Color OverflowButtonGradientBegin => OverflowButtonBackColor;
-            public override Color OverflowButtonGradientEnd => OverflowButtonBackColor;
-            public override Color OverflowButtonGradientMiddle => OverflowButtonBackColor;
+            public override Color ButtonCheckedGradientBegin => SelectedBackColor;
+            public override Color ButtonCheckedGradientEnd => SelectedBackColor;
+            public override Color ButtonCheckedGradientMiddle => SelectedBackColor;
+            public override Color ButtonCheckedHighlight => SelectedBackColor;
+            public override Color ButtonCheckedHighlightBorder => AccentColor;
+            public override Color OverflowButtonGradientBegin => MenuBarBackColor;
+            public override Color OverflowButtonGradientEnd => MenuBarBackColor;
+            public override Color OverflowButtonGradientMiddle => MenuBarBackColor;
 
             public override bool UseSystemColors => false;
         }
