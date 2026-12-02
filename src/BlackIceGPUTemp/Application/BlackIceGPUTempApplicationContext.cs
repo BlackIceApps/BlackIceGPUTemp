@@ -19,6 +19,8 @@ namespace BlackIceGPUTemp.Application
     internal sealed class BlackIceGPUTempApplicationContext : ApplicationContext
     {
         private const int TimerIntervalMs = 1000;
+        private const int MaxTooltipLength = 63;
+        private const int TooltipTextLengthBeforeEllipsis = 60;
 
         private readonly NotifyIcon _notifyIcon;
         private readonly Timer _timer;
@@ -412,9 +414,9 @@ namespace BlackIceGPUTemp.Application
         {
             if (_notifyIcon != null)
             {
-                if (text.Length > 63)
+                if (text.Length > MaxTooltipLength)
                 {
-                    text = text.Substring(0, 60) + "...";
+                    text = text.Substring(0, TooltipTextLengthBeforeEllipsis) + "...";
                 }
                 _notifyIcon.Text = text;
             }

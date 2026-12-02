@@ -7,6 +7,8 @@ namespace BlackIceGPUTemp.Monitoring.Abstractions
     /// </summary>
     public sealed class TemperatureReading
     {
+        private const int MaxFutureTimestampOffsetSeconds = 30;
+
         /// <summary>
         /// Initializes a new instance of the <see cref="TemperatureReading"/> class.
         /// </summary>
@@ -15,7 +17,7 @@ namespace BlackIceGPUTemp.Monitoring.Abstractions
         /// <param name="timestampUtc">The UTC timestamp when the reading was taken.</param>
         /// <exception cref="ArgumentOutOfRangeException">Thrown when <paramref name="celsius"/> is NaN or infinity.</exception>
         /// <exception cref="ArgumentException">Thrown when <paramref name="sensorName"/> is null, empty, or whitespace-only.</exception>
-        /// <exception cref="ArgumentOutOfRangeException">Thrown when <paramref name="timestampUtc"/> is more than 30 seconds in the future.</exception>
+        /// <exception cref="ArgumentOutOfRangeException">Thrown when <paramref name="timestampUtc"/> is more than <c>MaxFutureTimestampOffsetSeconds</c> seconds in the future.</exception>
         public TemperatureReading(double celsius, string sensorName, DateTimeOffset timestampUtc)
         {
             if (double.IsNaN(celsius) || double.IsInfinity(celsius))
@@ -29,10 +31,10 @@ namespace BlackIceGPUTemp.Monitoring.Abstractions
             }
 
             var normalizedTimestamp = timestampUtc.ToUniversalTime();
-            var maxAllowedTimestamp = DateTimeOffset.UtcNow.AddSeconds(30);
+            var maxAllowedTimestamp = DateTimeOffset.UtcNow.AddSeconds(MaxFutureTimestampOffsetSeconds);
             if (normalizedTimestamp > maxAllowedTimestamp)
             {
-                throw new ArgumentOutOfRangeException(nameof(timestampUtc), timestampUtc, "Timestamp cannot be more than 30 seconds in the future.");
+                throw new ArgumentOutOfRangeException(nameof(timestampUtc), timestampUtc, $"Timestamp cannot be more than {MaxFutureTimestampOffsetSeconds} seconds in the future.");
             }
 
             Celsius = celsius;
