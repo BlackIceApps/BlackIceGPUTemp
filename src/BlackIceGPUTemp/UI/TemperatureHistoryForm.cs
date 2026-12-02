@@ -31,7 +31,7 @@ namespace BlackIceGPUTemp.UI
         private readonly TemperatureHistoryBuffer _historyBuffer;
         private bool _allowClose = false;
         private readonly TemperatureHistoryChartRenderer _renderer;
-        private readonly TemperatureHistoryMenuRenderer _menuRenderer;
+        private TemperatureHistoryMenuRenderer _menuRenderer;
         private Rectangle _themeIconRect;
         private MenuStrip _menuStrip;
         private ToolStripMenuItem _startupMenuItem;
@@ -152,7 +152,8 @@ namespace BlackIceGPUTemp.UI
                 if (_renderer.Theme != value)
                 {
                     _renderer.Theme = value;
-                    _menuRenderer.Theme = value;
+                    _menuRenderer = new TemperatureHistoryMenuRenderer(value);
+                    _menuStrip.Renderer = _menuRenderer;
                     ApplyFormBackground();
                     _menuStrip.Invalidate();
                     Invalidate();

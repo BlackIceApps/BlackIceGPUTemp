@@ -20,40 +20,30 @@ namespace BlackIceGPUTemp.UI
         private const int CheckMarkPenWidth = 2;
         private const int CheckMarkMargin = 3;
 
-        private readonly DarkProfessionalColorTable _darkColorTable;
-        private readonly ProfessionalColorTable _lightColorTable;
-        private TemperatureHistoryTheme _theme;
+        private readonly TemperatureHistoryTheme _theme;
 
         public TemperatureHistoryMenuRenderer(TemperatureHistoryTheme theme)
-            : base(new DarkProfessionalColorTable())
+            : base(CreateColorTable(theme))
         {
             _theme = theme;
-
-            _darkColorTable = new DarkProfessionalColorTable();
-            _lightColorTable = new LightProfessionalColorTable();
-
-            _darkColorTable.UseSystemColors = false;
-            _lightColorTable.UseSystemColors = true;
-
-            UpdateRenderer();
         }
 
-        public TemperatureHistoryTheme Theme
+        public TemperatureHistoryTheme Theme => _theme;
+
+        private static ProfessionalColorTable CreateColorTable(TemperatureHistoryTheme theme)
         {
-            get => _theme;
-            set
+            if (theme == TemperatureHistoryTheme.Dark)
             {
-                if (_theme != value)
-                {
-                    _theme = value;
-                    UpdateRenderer();
-                }
+                var table = new DarkProfessionalColorTable();
+                table.UseSystemColors = false;
+                return table;
             }
-        }
-
-        private void UpdateRenderer()
-        {
-            ColorTable = _theme == TemperatureHistoryTheme.Dark ? _darkColorTable : _lightColorTable;
+            else
+            {
+                var table = new LightProfessionalColorTable();
+                table.UseSystemColors = true;
+                return table;
+            }
         }
 
         protected override void OnRenderItemText(ToolStripItemTextRenderEventArgs e)
