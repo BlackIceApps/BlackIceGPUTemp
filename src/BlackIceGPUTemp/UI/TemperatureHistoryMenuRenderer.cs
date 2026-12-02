@@ -6,6 +6,25 @@ namespace BlackIceGPUTemp.UI
 {
     internal sealed class TemperatureHistoryMenuRenderer : ToolStripProfessionalRenderer
     {
+        private static readonly Color TextColor = ColorTranslator.FromHtml("#D4D4D4");
+        private static readonly Color MenuBarBackColor = ColorTranslator.FromHtml("#1E1E1E");
+        private static readonly Color DropDownBackColor = ColorTranslator.FromHtml("#252526");
+        private static readonly Color SelectedBackColor = ColorTranslator.FromHtml("#094771");
+        private static readonly Color SelectedBorderColor = ColorTranslator.FromHtml("#007ACC");
+        private static readonly Color SeparatorColor = ColorTranslator.FromHtml("#3F3F46");
+        private static readonly Color ImageMarginBackColor = ColorTranslator.FromHtml("#252526");
+        private static readonly Color PressedBackColor = ColorTranslator.FromHtml("#007ACC");
+        private static readonly Color PressedBorderColor = ColorTranslator.FromHtml("#005A9E");
+        private static readonly Color CheckBackColor = ColorTranslator.FromHtml("#252526");
+        private static readonly Color CheckSelectedBackColor = ColorTranslator.FromHtml("#094771");
+        private static readonly Color OverflowButtonBackColor = ColorTranslator.FromHtml("#1E1E1E");
+
+        private static readonly int SeparatorLeftMargin = 24;
+        private static readonly int SeparatorRightMargin = 4;
+        private static readonly int BoundsPixelCorrection = 1;
+        private static readonly int CheckMarkPenWidth = 2;
+        private static readonly int CheckMarkMargin = 3;
+
         private readonly DarkProfessionalColorTable _darkColorTable;
         private readonly ProfessionalColorTable _lightColorTable;
         private TemperatureHistoryTheme _theme;
@@ -43,7 +62,7 @@ namespace BlackIceGPUTemp.UI
         {
             if (_theme == TemperatureHistoryTheme.Dark)
             {
-                e.TextColor = ColorTranslator.FromHtml("#D4D4D4");
+                e.TextColor = TextColor;
             }
             base.OnRenderItemText(e);
         }
@@ -58,18 +77,18 @@ namespace BlackIceGPUTemp.UI
 
                 if (item.Selected || item.Pressed)
                 {
-                    using (var brush = new SolidBrush(ColorTranslator.FromHtml("#094771")))
+                    using (var brush = new SolidBrush(SelectedBackColor))
                     {
                         graphics.FillRectangle(brush, bounds);
                     }
-                    using (var pen = new Pen(ColorTranslator.FromHtml("#007ACC")))
+                    using (var pen = new Pen(SelectedBorderColor))
                     {
-                        graphics.DrawRectangle(pen, bounds.X, bounds.Y, bounds.Width - 1, bounds.Height - 1);
+                        graphics.DrawRectangle(pen, bounds.X, bounds.Y, bounds.Width - BoundsPixelCorrection, bounds.Height - BoundsPixelCorrection);
                     }
                 }
                 else
                 {
-                    using (var brush = new SolidBrush(item.IsOnDropDown ? ColorTranslator.FromHtml("#252526") : ColorTranslator.FromHtml("#1E1E1E")))
+                    using (var brush = new SolidBrush(item.IsOnDropDown ? DropDownBackColor : MenuBarBackColor))
                     {
                         graphics.FillRectangle(brush, bounds);
                     }
@@ -89,9 +108,9 @@ namespace BlackIceGPUTemp.UI
                 var bounds = new Rectangle(0, 0, e.Item.Width, e.Item.Height);
                 int y = bounds.Height / 2;
 
-                using (var pen = new Pen(ColorTranslator.FromHtml("#3F3F46")))
+                using (var pen = new Pen(SeparatorColor))
                 {
-                    graphics.DrawLine(pen, 24, y, bounds.Width - 4, y);
+                    graphics.DrawLine(pen, SeparatorLeftMargin, y, bounds.Width - SeparatorRightMargin, y);
                 }
             }
             else
@@ -109,16 +128,16 @@ namespace BlackIceGPUTemp.UI
 
                 if (e.ToolStrip is MenuStrip)
                 {
-                    using (var pen = new Pen(ColorTranslator.FromHtml("#3F3F46")))
+                    using (var pen = new Pen(SeparatorColor))
                     {
-                        graphics.DrawLine(pen, 0, bounds.Bottom - 1, bounds.Width, bounds.Bottom - 1);
+                        graphics.DrawLine(pen, 0, bounds.Bottom - BoundsPixelCorrection, bounds.Width, bounds.Bottom - BoundsPixelCorrection);
                     }
                 }
                 else if (e.ToolStrip is ToolStripDropDown)
                 {
-                    using (var pen = new Pen(ColorTranslator.FromHtml("#3F3F46")))
+                    using (var pen = new Pen(SeparatorColor))
                     {
-                        graphics.DrawRectangle(pen, 0, 0, bounds.Width - 1, bounds.Height - 1);
+                        graphics.DrawRectangle(pen, 0, 0, bounds.Width - BoundsPixelCorrection, bounds.Height - BoundsPixelCorrection);
                     }
                 }
             }
@@ -135,14 +154,14 @@ namespace BlackIceGPUTemp.UI
                 var graphics = e.Graphics;
                 var bounds = e.AffectedBounds;
 
-                using (var brush = new SolidBrush(ColorTranslator.FromHtml("#252526")))
+                using (var brush = new SolidBrush(ImageMarginBackColor))
                 {
                     graphics.FillRectangle(brush, bounds);
                 }
 
-                using (var pen = new Pen(ColorTranslator.FromHtml("#3F3F46")))
+                using (var pen = new Pen(SeparatorColor))
                 {
-                    graphics.DrawLine(pen, bounds.Right - 1, bounds.Top, bounds.Right - 1, bounds.Bottom);
+                    graphics.DrawLine(pen, bounds.Right - BoundsPixelCorrection, bounds.Top, bounds.Right - BoundsPixelCorrection, bounds.Bottom);
                 }
             }
             else
@@ -155,7 +174,7 @@ namespace BlackIceGPUTemp.UI
         {
             if (_theme == TemperatureHistoryTheme.Dark)
             {
-                e.ArrowColor = ColorTranslator.FromHtml("#D4D4D4");
+                e.ArrowColor = TextColor;
             }
             base.OnRenderArrow(e);
         }
@@ -167,9 +186,9 @@ namespace BlackIceGPUTemp.UI
                 var graphics = e.Graphics;
                 var bounds = e.ImageRectangle;
 
-                using (var pen = new Pen(ColorTranslator.FromHtml("#D4D4D4"), 2))
+                using (var pen = new Pen(TextColor, CheckMarkPenWidth))
                 {
-                    int margin = 3;
+                    int margin = CheckMarkMargin;
                     graphics.DrawLine(pen,
                         bounds.Left + margin,
                         bounds.Top + bounds.Height / 2,
@@ -190,18 +209,6 @@ namespace BlackIceGPUTemp.UI
 
         private sealed class DarkProfessionalColorTable : ProfessionalColorTable
         {
-            private static readonly Color MenuBarBackColor = ColorTranslator.FromHtml("#1E1E1E");
-            private static readonly Color DropDownBackColor = ColorTranslator.FromHtml("#252526");
-            private static readonly Color SelectedBackColor = ColorTranslator.FromHtml("#094771");
-            private static readonly Color SelectedBorderColor = ColorTranslator.FromHtml("#007ACC");
-            private static readonly Color SeparatorColor = ColorTranslator.FromHtml("#3F3F46");
-            private static readonly Color ImageMarginBackColor = ColorTranslator.FromHtml("#252526");
-            private static readonly Color PressedBackColor = ColorTranslator.FromHtml("#007ACC");
-            private static readonly Color PressedBorderColor = ColorTranslator.FromHtml("#005A9E");
-            private static readonly Color CheckBackColor = ColorTranslator.FromHtml("#252526");
-            private static readonly Color CheckSelectedBackColor = ColorTranslator.FromHtml("#094771");
-            private static readonly Color OverflowButtonBackColor = ColorTranslator.FromHtml("#1E1E1E");
-
             public override Color MenuStripGradientBegin => MenuBarBackColor;
             public override Color MenuStripGradientEnd => MenuBarBackColor;
             public override Color ToolStripDropDownBackground => DropDownBackColor;
