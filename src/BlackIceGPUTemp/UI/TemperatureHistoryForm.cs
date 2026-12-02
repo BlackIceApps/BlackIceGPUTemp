@@ -33,30 +33,20 @@ namespace BlackIceGPUTemp.UI
         private const int XAxisLabelOffset = 8;
 
         private const float AxisPenWidth = 1f;
-        private const float GridPenWidth = 1f;
         private const float TemperatureLinePenWidth = 1f;
 
         private const int ThemeIconMargin = 8;
 
         private const int ThemeButtonSize = 28;
-        private const int ThemeButtonCornerRadius = 5;
 
         private const int TimeLabelSecondsThresholdMinutes = 2;
         private const int TimeLabelMinutesThresholdMinutes = 5;
 
-        private const int ThemeIconFontSize = 12;
-        private const int EmptyStateFontSize = 12;
         private const int AxisLabelFontSize = 8;
-
-        private static readonly Color LightThemeButtonBackground = Color.FromArgb(240, 240, 240);
-        private static readonly Color LightThemeButtonBorder = Color.FromArgb(180, 180, 180);
-        private static readonly Color DarkThemeButtonBackground = Color.FromArgb(60, 60, 60);
-        private static readonly Color DarkThemeButtonBorder = Color.FromArgb(100, 100, 100);
 
         private readonly TemperatureHistoryBuffer _historyBuffer;
         private bool _allowClose = false;
-        private TemperatureHistoryTheme _theme = TemperatureHistoryTheme.Light;
-        private ThemePalette _palette;
+        private TemperatureHistoryChartRenderer _renderer;
         private Rectangle _themeIconRect;
         private MenuStrip _menuStrip;
         private ToolStripMenuItem _startupMenuItem;
@@ -141,7 +131,7 @@ namespace BlackIceGPUTemp.UI
             _menuStrip.Items.Add(helpMenu);
             Controls.Add(_menuStrip);
 
-            _palette = ThemePalette.GetDefault(_theme);
+            _renderer = new TemperatureHistoryChartRenderer(TemperatureHistoryTheme.Light);
             ApplyFormBackground();
         }
 
@@ -169,13 +159,12 @@ namespace BlackIceGPUTemp.UI
 
         public TemperatureHistoryTheme Theme
         {
-            get => _theme;
+            get => _renderer.Theme;
             set
             {
-                if (_theme != value)
+                if (_renderer.Theme != value)
                 {
-                    _theme = value;
-                    _palette = ThemePalette.GetDefault(_theme);
+                    _renderer.Theme = value;
                     ApplyFormBackground();
                     Invalidate();
                     ThemeChanged?.Invoke(this, EventArgs.Empty);
@@ -185,7 +174,7 @@ namespace BlackIceGPUTemp.UI
 
         private void ApplyFormBackground()
         {
-            BackColor = _palette.FormBackground;
+            BackColor = _renderer.FormBackground;
         }
 
         protected override void OnPaint(PaintEventArgs e)
@@ -203,26 +192,26 @@ namespace BlackIceGPUTemp.UI
             var snapshot = _historyBuffer.GetSnapshot(out var now);
             if (snapshot.Count == 0)
             {
-                DrawEmptyState(graphics);
-                DrawThemeIcon(graphics, dpi);
+                _renderer.DrawEmptyState(graphics, ClientSize);
+                _renderer.DrawThemeIcon(graphics, _themeIconRect, dpi);
                 return;
             }
 
             var chartRect = GetChartRectangle(dpi);
             if (chartRect.Width <= 0 || chartRect.Height <= 0)
             {
-                DrawThemeIcon(graphics, dpi);
+                _renderer.DrawThemeIcon(graphics, _themeIconRect, dpi);
                 return;
             }
 
             var timeRange = TemperatureHistoryChartCalculator.CalculateVisibleTimeRange(snapshot, now);
             var visibleSamples = TemperatureHistoryChartCalculator.GetVisibleSamples(snapshot, now).ToList();
 
-            DrawBackground(graphics, chartRect);
-            DrawGridLines(graphics, chartRect, dpi);
+            _renderer.DrawBackground(graphics, chartRect);
+            _renderer.DrawGridLines(graphics, chartRect, dpi);
             DrawAxes(graphics, chartRect, visibleSamples, now, timeRange, dpi);
             DrawTemperatureLine(graphics, chartRect, visibleSamples, now, timeRange, dpi);
-            DrawThemeIcon(graphics, dpi);
+            _renderer.DrawThemeIcon(graphics, _themeIconRect, dpi);
         }
 
         protected override void OnMouseClick(MouseEventArgs e)
@@ -231,7 +220,7 @@ namespace BlackIceGPUTemp.UI
 
             if (e.Button == MouseButtons.Left && _themeIconRect.Contains(e.Location))
             {
-                Theme = _theme == TemperatureHistoryTheme.Light ? TemperatureHistoryTheme.Dark : TemperatureHistoryTheme.Light;
+                Theme = _renderer.Theme == TemperatureHistoryTheme.Light ? TemperatureHistoryTheme.Dark : TemperatureHistoryTheme.Light;
             }
         }
 
@@ -366,95 +355,6 @@ namespace BlackIceGPUTemp.UI
             return new Rectangle(x, y, scaledButtonSize, scaledButtonSize);
         }
 
-        private void DrawThemeIcon(Graphics graphics, float dpi)
-        {
-            string iconText = _theme == TemperatureHistoryTheme.Light ? "☽" : "☀";
-
-            int scaledCornerRadius = TemperatureHistoryChartCalculator.ScaleForDpi(ThemeButtonCornerRadius, dpi);
-
-            using (var font = new Font("Segoe UI Symbol", ThemeIconFontSize, FontStyle.Regular, GraphicsUnit.Point))
-            {
-                Color buttonBackColor;
-                Color buttonBorderColor;
-                Color textColor = _palette.AxesAndText;
-
-                if (_theme == TemperatureHistoryTheme.Light)
-                {
-                    buttonBackColor = LightThemeButtonBackground;
-                    buttonBorderColor = LightThemeButtonBorder;
-                }
-                else
-                {
-                    buttonBackColor = DarkThemeButtonBackground;
-                    buttonBorderColor = DarkThemeButtonBorder;
-                }
-
-                using (var backBrush = new SolidBrush(buttonBackColor))
-                using (var borderPen = new Pen(buttonBorderColor, TemperatureHistoryChartCalculator.ScaleForDpi(1f, dpi)))
-                using (var textBrush = new SolidBrush(textColor))
-                using (var path = new GraphicsPath())
-                {
-                    float radius = scaledCornerRadius;
-                    float diameter = radius * 2;
-                    RectangleF rect = _themeIconRect;
-
-                    path.AddArc(rect.X, rect.Y, diameter, diameter, 180, 90);
-                    path.AddArc(rect.Right - diameter, rect.Y, diameter, diameter, 270, 90);
-                    path.AddArc(rect.Right - diameter, rect.Bottom - diameter, diameter, diameter, 0, 90);
-                    path.AddArc(rect.X, rect.Bottom - diameter, diameter, diameter, 90, 90);
-                    path.CloseFigure();
-
-                    graphics.FillPath(backBrush, path);
-                    graphics.DrawPath(borderPen, path);
-
-                    var textSize = graphics.MeasureString(iconText, font);
-                    float x = _themeIconRect.Left + (_themeIconRect.Width - textSize.Width) / 2;
-                    float y = _themeIconRect.Top + (_themeIconRect.Height - textSize.Height) / 2;
-                    graphics.DrawString(iconText, font, textBrush, x, y);
-                }
-            }
-        }
-
-        private void DrawEmptyState(Graphics graphics)
-        {
-            using (var font = new Font(FontFamily.GenericSansSerif, EmptyStateFontSize, FontStyle.Regular))
-            using (var brush = new SolidBrush(_palette.EmptyStateText))
-            {
-                var text = "No temperature data available";
-                var textSize = graphics.MeasureString(text, font);
-                var x = (ClientSize.Width - textSize.Width) / 2;
-                var y = (ClientSize.Height - textSize.Height) / 2;
-                graphics.DrawString(text, font, brush, x, y);
-            }
-        }
-
-        private void DrawBackground(Graphics graphics, Rectangle chartRect)
-        {
-            using (var brush = new SolidBrush(_palette.ChartAreaBackground))
-            {
-                graphics.FillRectangle(brush, chartRect);
-            }
-        }
-
-        private void DrawGridLines(Graphics graphics, Rectangle chartRect, float dpi)
-        {
-            float scaledGridPenWidth = TemperatureHistoryChartCalculator.ScaleForDpi(GridPenWidth, dpi);
-            using (var pen = new Pen(_palette.GridLines, scaledGridPenWidth))
-            {
-                for (int i = 1; i < GridLineCount; i++)
-                {
-                    float y = chartRect.Top + (chartRect.Height * i / (float)GridLineCount);
-                    graphics.DrawLine(pen, chartRect.Left, y, chartRect.Right, y);
-                }
-
-                for (int i = 1; i < GridLineCount; i++)
-                {
-                    float x = chartRect.Left + (chartRect.Width * i / (float)GridLineCount);
-                    graphics.DrawLine(pen, x, chartRect.Top, x, chartRect.Bottom);
-                }
-            }
-        }
-
         private void DrawAxes(Graphics graphics, Rectangle chartRect, IReadOnlyList<TemperatureHistorySample> visibleSamples, TimeSpan now, TimeSpan timeRange, float dpi)
         {
             float scaledAxisPenWidth = TemperatureHistoryChartCalculator.ScaleForDpi(AxisPenWidth, dpi);
@@ -463,9 +363,9 @@ namespace BlackIceGPUTemp.UI
             int scaledXAxisLabelOffset = TemperatureHistoryChartCalculator.ScaleForDpi(XAxisLabelOffset, dpi);
             int scaledYAxisLabelWidth = TemperatureHistoryChartCalculator.ScaleForDpi(YAxisLabelWidth, dpi);
 
-            using (var pen = new Pen(_palette.AxesAndText, scaledAxisPenWidth))
+            using (var pen = new Pen(_renderer.AxesAndText, scaledAxisPenWidth))
             using (var font = new Font(FontFamily.GenericSansSerif, AxisLabelFontSize, FontStyle.Regular))
-            using (var brush = new SolidBrush(_palette.AxesAndText))
+            using (var brush = new SolidBrush(_renderer.AxesAndText))
             {
                 graphics.DrawLine(pen, chartRect.Left, chartRect.Top, chartRect.Left, chartRect.Bottom);
                 graphics.DrawLine(pen, chartRect.Left, chartRect.Bottom, chartRect.Right, chartRect.Bottom);
@@ -521,7 +421,7 @@ namespace BlackIceGPUTemp.UI
             var cutoff = now - timeRange;
 
             float scaledTemperatureLinePenWidth = TemperatureHistoryChartCalculator.ScaleForDpi(TemperatureLinePenWidth, dpi);
-            using (var pen = new Pen(_palette.TemperatureLine, scaledTemperatureLinePenWidth))
+            using (var pen = new Pen(_renderer.TemperatureLine, scaledTemperatureLinePenWidth))
             {
                 PointF? previousPoint = null;
 
@@ -549,53 +449,6 @@ namespace BlackIceGPUTemp.UI
 
                     previousPoint = currentPoint;
                 }
-            }
-        }
-
-        private sealed class ThemePalette
-        {
-            public Color FormBackground { get; }
-            public Color ChartAreaBackground { get; }
-            public Color AxesAndText { get; }
-            public Color GridLines { get; }
-            public Color TemperatureLine { get; }
-            public Color EmptyStateText { get; }
-
-            private ThemePalette(
-                Color formBackground,
-                Color chartAreaBackground,
-                Color axesAndText,
-                Color gridLines,
-                Color temperatureLine,
-                Color emptyStateText)
-            {
-                FormBackground = formBackground;
-                ChartAreaBackground = chartAreaBackground;
-                AxesAndText = axesAndText;
-                GridLines = gridLines;
-                TemperatureLine = temperatureLine;
-                EmptyStateText = emptyStateText;
-            }
-
-            public static ThemePalette GetDefault(TemperatureHistoryTheme theme)
-            {
-                return theme switch
-                {
-                    TemperatureHistoryTheme.Dark => new ThemePalette(
-                        ColorTranslator.FromHtml("#1E1E1E"),
-                        ColorTranslator.FromHtml("#252526"),
-                        ColorTranslator.FromHtml("#D4D4D4"),
-                        ColorTranslator.FromHtml("#414141"),
-                        ColorTranslator.FromHtml("#FF7777"),
-                        ColorTranslator.FromHtml("#D4D4D4")),
-                    _ => new ThemePalette(
-                        SystemColors.Window,
-                        Color.White,
-                        Color.Black,
-                        Color.LightGray,
-                        Color.Red,
-                        Color.Gray)
-                };
             }
         }
     }
