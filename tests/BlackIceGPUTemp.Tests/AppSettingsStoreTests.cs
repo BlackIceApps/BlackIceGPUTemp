@@ -41,7 +41,7 @@ namespace BlackIceGPUTemp.Tests
 
             Color result = store.LoadIconTextColor();
 
-            Assert.Equal(Color.White, result);
+            Assert.Equal(Color.White.ToArgb(), result.ToArgb());
         }
 
         [Fact]
@@ -79,7 +79,7 @@ namespace BlackIceGPUTemp.Tests
 
             Color result = store.LoadIconTextColor();
 
-            Assert.Equal(Color.White, result);
+            Assert.Equal(Color.White.ToArgb(), result.ToArgb());
         }
 
         [Fact]
@@ -767,7 +767,7 @@ namespace BlackIceGPUTemp.Tests
 
             Color result = store.LoadIconTextColor();
 
-            Assert.Equal(Color.White, result);
+            Assert.Equal(Color.White.ToArgb(), result.ToArgb());
 
             string[] backupFiles = Directory.GetFiles(_tempDirectory, "settings.json.corrupt-*");
             Assert.Single(backupFiles);
