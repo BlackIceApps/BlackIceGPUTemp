@@ -32,6 +32,9 @@ namespace BlackIceGPUTemp.UI
             _darkColorTable = new DarkProfessionalColorTable();
             _lightColorTable = new LightProfessionalColorTable();
 
+            _darkColorTable.UseSystemColors = false;
+            _lightColorTable.UseSystemColors = true;
+
             UpdateRenderer();
         }
 
@@ -240,13 +243,10 @@ namespace BlackIceGPUTemp.UI
             public override Color OverflowButtonGradientBegin => MenuBarBackColor;
             public override Color OverflowButtonGradientEnd => MenuBarBackColor;
             public override Color OverflowButtonGradientMiddle => MenuBarBackColor;
-
-            public override bool UseSystemColors => false;
         }
 
         private sealed class LightProfessionalColorTable : ProfessionalColorTable
         {
-            public override bool UseSystemColors => true;
         }
     }
 }
