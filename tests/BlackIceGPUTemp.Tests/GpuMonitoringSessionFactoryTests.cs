@@ -92,6 +92,106 @@ namespace BlackIceGPUTemp.Tests
             }
         }
 
+        private class AvailableWithIntegratedAndDiscreteProvider : IGpuProvider, IGpuProviderProbe, IGpuDeviceEnumerator
+        {
+            public string Id => "available-integrated-discrete";
+            public string DisplayName => "Available Integrated And Discrete Provider";
+            public bool ProbeCalled { get; private set; }
+
+            public bool TryProbe(out string? error, CancellationToken cancellationToken = default)
+            {
+                ProbeCalled = true;
+                error = null;
+                return true;
+            }
+
+            public bool TryEnumerateDevices(out IReadOnlyList<IGpuDevice> devices, out string? error, CancellationToken cancellationToken = default)
+            {
+                // Return Integrated first, then Discrete (to test priority selection)
+                devices = new List<IGpuDevice>
+                {
+                    new FakeIntegratedDevice("integrated-1", "Integrated GPU"),
+                    new FakeDevice("discrete-1", "Discrete GPU")
+                }.AsReadOnly();
+                error = null;
+                return true;
+            }
+        }
+
+        private class AvailableWithOnlyIntegratedProvider : IGpuProvider, IGpuProviderProbe, IGpuDeviceEnumerator
+        {
+            public string Id => "available-only-integrated";
+            public string DisplayName => "Available Only Integrated Provider";
+            public bool ProbeCalled { get; private set; }
+
+            public bool TryProbe(out string? error, CancellationToken cancellationToken = default)
+            {
+                ProbeCalled = true;
+                error = null;
+                return true;
+            }
+
+            public bool TryEnumerateDevices(out IReadOnlyList<IGpuDevice> devices, out string? error, CancellationToken cancellationToken = default)
+            {
+                devices = new List<IGpuDevice>
+                {
+                    new FakeIntegratedDevice("integrated-1", "Integrated GPU")
+                }.AsReadOnly();
+                error = null;
+                return true;
+            }
+        }
+
+        private class AvailableWithOnlyUnknownProvider : IGpuProvider, IGpuProviderProbe, IGpuDeviceEnumerator
+        {
+            public string Id => "available-only-unknown";
+            public string DisplayName => "Available Only Unknown Provider";
+            public bool ProbeCalled { get; private set; }
+
+            public bool TryProbe(out string? error, CancellationToken cancellationToken = default)
+            {
+                ProbeCalled = true;
+                error = null;
+                return true;
+            }
+
+            public bool TryEnumerateDevices(out IReadOnlyList<IGpuDevice> devices, out string? error, CancellationToken cancellationToken = default)
+            {
+                devices = new List<IGpuDevice>
+                {
+                    new FakeUnknownDevice("unknown-1", "Unknown GPU")
+                }.AsReadOnly();
+                error = null;
+                return true;
+            }
+        }
+
+        private class AvailableWithDiscreteAndIntegratedProvider : IGpuProvider, IGpuProviderProbe, IGpuDeviceEnumerator
+        {
+            public string Id => "available-discrete-integrated";
+            public string DisplayName => "Available Discrete And Integrated Provider";
+            public bool ProbeCalled { get; private set; }
+
+            public bool TryProbe(out string? error, CancellationToken cancellationToken = default)
+            {
+                ProbeCalled = true;
+                error = null;
+                return true;
+            }
+
+            public bool TryEnumerateDevices(out IReadOnlyList<IGpuDevice> devices, out string? error, CancellationToken cancellationToken = default)
+            {
+                // Return Discrete first, then Integrated (should still select Discrete)
+                devices = new List<IGpuDevice>
+                {
+                    new FakeDevice("discrete-1", "Discrete GPU"),
+                    new FakeIntegratedDevice("integrated-1", "Integrated GPU")
+                }.AsReadOnly();
+                error = null;
+                return true;
+            }
+        }
+
         private class CancellingProbeProvider : IGpuProvider, IGpuProviderProbe, IGpuDeviceEnumerator
         {
             public string Id => "cancelling-probe";
@@ -165,6 +265,50 @@ namespace BlackIceGPUTemp.Tests
             public GpuKind Kind => GpuKind.Discrete;
 
             public FakeDevice(string id, string name)
+            {
+                Id = id;
+                Name = name;
+            }
+
+            public bool TryReadTemperature(out TemperatureReading? reading, out string? error, CancellationToken cancellationToken = default)
+            {
+                reading = new TemperatureReading(50.0, "GPU", DateTimeOffset.UtcNow);
+                error = null;
+                return true;
+            }
+        }
+
+        private class FakeIntegratedDevice : IGpuDevice
+        {
+            public string Id { get; }
+            public string ProviderId => "available-with-devices";
+            public string Name { get; }
+            public GpuVendor Vendor => GpuVendor.Amd;
+            public GpuKind Kind => GpuKind.Integrated;
+
+            public FakeIntegratedDevice(string id, string name)
+            {
+                Id = id;
+                Name = name;
+            }
+
+            public bool TryReadTemperature(out TemperatureReading? reading, out string? error, CancellationToken cancellationToken = default)
+            {
+                reading = new TemperatureReading(50.0, "GPU", DateTimeOffset.UtcNow);
+                error = null;
+                return true;
+            }
+        }
+
+        private class FakeUnknownDevice : IGpuDevice
+        {
+            public string Id { get; }
+            public string ProviderId => "available-with-devices";
+            public string Name { get; }
+            public GpuVendor Vendor => GpuVendor.Amd;
+            public GpuKind Kind => GpuKind.Unknown;
+
+            public FakeUnknownDevice(string id, string name)
             {
                 Id = id;
                 Name = name;
@@ -948,6 +1092,174 @@ namespace BlackIceGPUTemp.Tests
             }
         }
 
+        private class LifecycleProviderWithIntegratedAndDiscrete : IGpuProvider, IGpuProviderProbe, IGpuDeviceEnumerator, IGpuProviderLifecycle
+        {
+            public string Id => "lifecycle-integrated-discrete";
+            public string DisplayName => "Lifecycle Integrated And Discrete Provider";
+            public bool ConnectCalled { get; private set; }
+            public bool DisconnectCalled { get; private set; }
+            public bool ProbeCalled { get; private set; }
+            public bool EnumerateCalled { get; private set; }
+            public string? ConnectError { get; set; }
+
+            public bool Connect(out string? error)
+            {
+                ConnectCalled = true;
+                error = ConnectError;
+                return ConnectError == null;
+            }
+
+            public void Disconnect()
+            {
+                DisconnectCalled = true;
+            }
+
+            public bool TryProbe(out string? error, CancellationToken cancellationToken = default)
+            {
+                ProbeCalled = true;
+                error = null;
+                return true;
+            }
+
+            public bool TryEnumerateDevices(out IReadOnlyList<IGpuDevice> devices, out string? error, CancellationToken cancellationToken = default)
+            {
+                EnumerateCalled = true;
+                // Return Integrated first, then Discrete (to test priority selection)
+                devices = new List<IGpuDevice>
+                {
+                    new FakeIntegratedDevice("integrated-1", "Integrated GPU"),
+                    new FakeDevice("discrete-1", "Discrete GPU")
+                }.AsReadOnly();
+                error = null;
+                return true;
+            }
+        }
+
+        private class LifecycleProviderWithOnlyIntegrated : IGpuProvider, IGpuProviderProbe, IGpuDeviceEnumerator, IGpuProviderLifecycle
+        {
+            public string Id => "lifecycle-only-integrated";
+            public string DisplayName => "Lifecycle Only Integrated Provider";
+            public bool ConnectCalled { get; private set; }
+            public bool DisconnectCalled { get; private set; }
+            public bool ProbeCalled { get; private set; }
+            public bool EnumerateCalled { get; private set; }
+            public string? ConnectError { get; set; }
+
+            public bool Connect(out string? error)
+            {
+                ConnectCalled = true;
+                error = ConnectError;
+                return ConnectError == null;
+            }
+
+            public void Disconnect()
+            {
+                DisconnectCalled = true;
+            }
+
+            public bool TryProbe(out string? error, CancellationToken cancellationToken = default)
+            {
+                ProbeCalled = true;
+                error = null;
+                return true;
+            }
+
+            public bool TryEnumerateDevices(out IReadOnlyList<IGpuDevice> devices, out string? error, CancellationToken cancellationToken = default)
+            {
+                EnumerateCalled = true;
+                devices = new List<IGpuDevice>
+                {
+                    new FakeIntegratedDevice("integrated-1", "Integrated GPU")
+                }.AsReadOnly();
+                error = null;
+                return true;
+            }
+        }
+
+        private class LifecycleProviderWithOnlyUnknown : IGpuProvider, IGpuProviderProbe, IGpuDeviceEnumerator, IGpuProviderLifecycle
+        {
+            public string Id => "lifecycle-only-unknown";
+            public string DisplayName => "Lifecycle Only Unknown Provider";
+            public bool ConnectCalled { get; private set; }
+            public bool DisconnectCalled { get; private set; }
+            public bool ProbeCalled { get; private set; }
+            public bool EnumerateCalled { get; private set; }
+            public string? ConnectError { get; set; }
+
+            public bool Connect(out string? error)
+            {
+                ConnectCalled = true;
+                error = ConnectError;
+                return ConnectError == null;
+            }
+
+            public void Disconnect()
+            {
+                DisconnectCalled = true;
+            }
+
+            public bool TryProbe(out string? error, CancellationToken cancellationToken = default)
+            {
+                ProbeCalled = true;
+                error = null;
+                return true;
+            }
+
+            public bool TryEnumerateDevices(out IReadOnlyList<IGpuDevice> devices, out string? error, CancellationToken cancellationToken = default)
+            {
+                EnumerateCalled = true;
+                devices = new List<IGpuDevice>
+                {
+                    new FakeUnknownDevice("unknown-1", "Unknown GPU")
+                }.AsReadOnly();
+                error = null;
+                return true;
+            }
+        }
+
+        private class LifecycleProviderWithDiscreteAndIntegrated : IGpuProvider, IGpuProviderProbe, IGpuDeviceEnumerator, IGpuProviderLifecycle
+        {
+            public string Id => "lifecycle-discrete-integrated";
+            public string DisplayName => "Lifecycle Discrete And Integrated Provider";
+            public bool ConnectCalled { get; private set; }
+            public bool DisconnectCalled { get; private set; }
+            public bool ProbeCalled { get; private set; }
+            public bool EnumerateCalled { get; private set; }
+            public string? ConnectError { get; set; }
+
+            public bool Connect(out string? error)
+            {
+                ConnectCalled = true;
+                error = ConnectError;
+                return ConnectError == null;
+            }
+
+            public void Disconnect()
+            {
+                DisconnectCalled = true;
+            }
+
+            public bool TryProbe(out string? error, CancellationToken cancellationToken = default)
+            {
+                ProbeCalled = true;
+                error = null;
+                return true;
+            }
+
+            public bool TryEnumerateDevices(out IReadOnlyList<IGpuDevice> devices, out string? error, CancellationToken cancellationToken = default)
+            {
+                EnumerateCalled = true;
+                // Return Discrete first, then Integrated (should still select Discrete)
+                devices = new List<IGpuDevice>
+                {
+                    new FakeDevice("discrete-1", "Discrete GPU"),
+                    new FakeIntegratedDevice("integrated-1", "Integrated GPU")
+                }.AsReadOnly();
+                error = null;
+                return true;
+            }
+        }
+
         [Fact]
         public void Create_LifecycleProvider_ConnectThenProbeThenEnumerateInOrder()
         {
@@ -1645,6 +1957,154 @@ namespace BlackIceGPUTemp.Tests
             Assert.False(result.IsSuccess);
             Assert.Equal("No GPU providers are available.", result.Message);
             Assert.Null(result.HardwareMonitorService);
+        }
+
+        // Device selection priority tests (Discrete > Integrated > Unknown)
+
+        [Fact]
+        public void Create_NonLifecycleProvider_IntegratedAndDiscrete_SelectsDiscrete()
+        {
+            var factory = new GpuMonitoringSessionFactory(
+                new TestProviderFactory(new List<IGpuProvider>
+                {
+                    new AvailableWithIntegratedAndDiscreteProvider()
+                }));
+
+            var result = factory.Create(CancellationToken.None);
+
+            Assert.True(result.IsSuccess);
+            Assert.NotNull(result.HardwareMonitorService);
+            Assert.Equal("available-integrated-discrete", result.ProviderId);
+            Assert.Equal("discrete-1", result.DeviceId);
+            Assert.Equal("Discrete GPU", result.DeviceName);
+        }
+
+        [Fact]
+        public void Create_NonLifecycleProvider_OnlyIntegrated_SelectsIntegrated()
+        {
+            var factory = new GpuMonitoringSessionFactory(
+                new TestProviderFactory(new List<IGpuProvider>
+                {
+                    new AvailableWithOnlyIntegratedProvider()
+                }));
+
+            var result = factory.Create(CancellationToken.None);
+
+            Assert.True(result.IsSuccess);
+            Assert.NotNull(result.HardwareMonitorService);
+            Assert.Equal("available-only-integrated", result.ProviderId);
+            Assert.Equal("integrated-1", result.DeviceId);
+            Assert.Equal("Integrated GPU", result.DeviceName);
+        }
+
+        [Fact]
+        public void Create_NonLifecycleProvider_OnlyUnknown_SelectsUnknown()
+        {
+            var factory = new GpuMonitoringSessionFactory(
+                new TestProviderFactory(new List<IGpuProvider>
+                {
+                    new AvailableWithOnlyUnknownProvider()
+                }));
+
+            var result = factory.Create(CancellationToken.None);
+
+            Assert.True(result.IsSuccess);
+            Assert.NotNull(result.HardwareMonitorService);
+            Assert.Equal("available-only-unknown", result.ProviderId);
+            Assert.Equal("unknown-1", result.DeviceId);
+            Assert.Equal("Unknown GPU", result.DeviceName);
+        }
+
+        [Fact]
+        public void Create_NonLifecycleProvider_DiscreteAndIntegrated_SelectsDiscrete()
+        {
+            var factory = new GpuMonitoringSessionFactory(
+                new TestProviderFactory(new List<IGpuProvider>
+                {
+                    new AvailableWithDiscreteAndIntegratedProvider()
+                }));
+
+            var result = factory.Create(CancellationToken.None);
+
+            Assert.True(result.IsSuccess);
+            Assert.NotNull(result.HardwareMonitorService);
+            Assert.Equal("available-discrete-integrated", result.ProviderId);
+            Assert.Equal("discrete-1", result.DeviceId);
+            Assert.Equal("Discrete GPU", result.DeviceName);
+        }
+
+        // Lifecycle provider device selection tests
+
+        [Fact]
+        public void Create_LifecycleProvider_IntegratedAndDiscrete_SelectsDiscrete()
+        {
+            var provider = new LifecycleProviderWithIntegratedAndDiscrete();
+            var factory = new GpuMonitoringSessionFactory(
+                new TestProviderFactory(new List<IGpuProvider> { provider }));
+
+            var result = factory.Create(CancellationToken.None);
+
+            Assert.True(result.IsSuccess);
+            Assert.NotNull(result.HardwareMonitorService);
+            Assert.Equal("lifecycle-integrated-discrete", result.ProviderId);
+            Assert.Equal("discrete-1", result.DeviceId);
+            Assert.Equal("Discrete GPU", result.DeviceName);
+            Assert.NotNull(result.ProviderLifecycle);
+            Assert.Same(provider, result.ProviderLifecycle);
+        }
+
+        [Fact]
+        public void Create_LifecycleProvider_OnlyIntegrated_SelectsIntegrated()
+        {
+            var provider = new LifecycleProviderWithOnlyIntegrated();
+            var factory = new GpuMonitoringSessionFactory(
+                new TestProviderFactory(new List<IGpuProvider> { provider }));
+
+            var result = factory.Create(CancellationToken.None);
+
+            Assert.True(result.IsSuccess);
+            Assert.NotNull(result.HardwareMonitorService);
+            Assert.Equal("lifecycle-only-integrated", result.ProviderId);
+            Assert.Equal("integrated-1", result.DeviceId);
+            Assert.Equal("Integrated GPU", result.DeviceName);
+            Assert.NotNull(result.ProviderLifecycle);
+            Assert.Same(provider, result.ProviderLifecycle);
+        }
+
+        [Fact]
+        public void Create_LifecycleProvider_OnlyUnknown_SelectsUnknown()
+        {
+            var provider = new LifecycleProviderWithOnlyUnknown();
+            var factory = new GpuMonitoringSessionFactory(
+                new TestProviderFactory(new List<IGpuProvider> { provider }));
+
+            var result = factory.Create(CancellationToken.None);
+
+            Assert.True(result.IsSuccess);
+            Assert.NotNull(result.HardwareMonitorService);
+            Assert.Equal("lifecycle-only-unknown", result.ProviderId);
+            Assert.Equal("unknown-1", result.DeviceId);
+            Assert.Equal("Unknown GPU", result.DeviceName);
+            Assert.NotNull(result.ProviderLifecycle);
+            Assert.Same(provider, result.ProviderLifecycle);
+        }
+
+        [Fact]
+        public void Create_LifecycleProvider_DiscreteAndIntegrated_SelectsDiscrete()
+        {
+            var provider = new LifecycleProviderWithDiscreteAndIntegrated();
+            var factory = new GpuMonitoringSessionFactory(
+                new TestProviderFactory(new List<IGpuProvider> { provider }));
+
+            var result = factory.Create(CancellationToken.None);
+
+            Assert.True(result.IsSuccess);
+            Assert.NotNull(result.HardwareMonitorService);
+            Assert.Equal("lifecycle-discrete-integrated", result.ProviderId);
+            Assert.Equal("discrete-1", result.DeviceId);
+            Assert.Equal("Discrete GPU", result.DeviceName);
+            Assert.NotNull(result.ProviderLifecycle);
+            Assert.Same(provider, result.ProviderLifecycle);
         }
     }
 }
