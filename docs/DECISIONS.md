@@ -11,6 +11,28 @@
 ## 0. Technical Context & Decisions
 
 - **Target Framework:** `net48` (.NET Framework 4.8), `PlatformTarget = x64`, `Prefer32Bit = false`.
+
+### Target Framework Selection Rationale
+
+**Decision:** Keep `.NET Framework 4.8` (`net48`) as the target framework instead of migrating to a newer .NET runtime using self-contained deployment.
+
+**Context and rationale:**
+
+BlackIceGPUTemp is intentionally designed as a small, lightweight Windows system tray application. Its primary requirements are compatibility with Windows 10, a small distribution footprint, fast startup, and a focused feature set.
+
+.NET Framework 4.8 was selected because it satisfies these requirements without introducing an additional runtime dependency into the distributed application:
+
+- **Windows compatibility:** The application must run on Windows 10. .NET Framework 4.8 provides the required platform compatibility.
+- **Small distribution footprint:** .NET Framework 4.8 is available as a Windows component on supported systems. The application does not need to bundle a separate .NET runtime. In contrast, a self-contained deployment using modern .NET would have to include the runtime, significantly increasing the size of the distributed single-file executable.
+- **Fast startup:** Keeping the application lightweight and avoiding an additional bundled runtime is consistent with the requirement for fast startup of a background tray utility.
+- **Focused functionality:** The application does not currently require capabilities provided by newer .NET versions. Its existing framework supports the required Windows Forms UI, native ADLX interop, and application functionality.
+
+Moving to a newer .NET version solely because it is newer would introduce additional distribution and maintenance costs without providing a meaningful benefit to the current project.
+
+**Reconsideration criteria:**
+
+This decision may be revisited if a concrete requirement emerges that cannot be adequately addressed by .NET Framework 4.8, or if a newer .NET runtime provides a substantial practical benefit that justifies the increased deployment footprint and migration effort.
+
 - **UI:** Windows Forms, including the system tray application (`NotifyIcon`) and the temperature history window (`Form`); WinExe (no console).
 - **Architecture:** Zero dependencies in production app (`BlackIceGPUTemp.exe` is a single portable executable). Modular GPU provider architecture isolating native interop (`Native/`) behind robust abstractions (`IGpuProvider`, `IGpuDevice`).
 
