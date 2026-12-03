@@ -85,7 +85,7 @@ namespace BlackIceGPUTemp.Tests
             {
                 devices = new List<IGpuDevice>
                 {
-                    new FakeDevice("device-1", "Fake GPU")
+                    new FakeDevice("device-1", "Fake GPU", Id)
                 }.AsReadOnly();
                 error = null;
                 return true;
@@ -110,8 +110,8 @@ namespace BlackIceGPUTemp.Tests
                 // Return Integrated first, then Discrete (to test priority selection)
                 devices = new List<IGpuDevice>
                 {
-                    new FakeIntegratedDevice("integrated-1", "Integrated GPU"),
-                    new FakeDevice("discrete-1", "Discrete GPU")
+                    new FakeIntegratedDevice("integrated-1", "Integrated GPU", Id),
+                    new FakeDevice("discrete-1", "Discrete GPU", Id)
                 }.AsReadOnly();
                 error = null;
                 return true;
@@ -135,7 +135,7 @@ namespace BlackIceGPUTemp.Tests
             {
                 devices = new List<IGpuDevice>
                 {
-                    new FakeIntegratedDevice("integrated-1", "Integrated GPU")
+                    new FakeIntegratedDevice("integrated-1", "Integrated GPU", Id)
                 }.AsReadOnly();
                 error = null;
                 return true;
@@ -159,7 +159,7 @@ namespace BlackIceGPUTemp.Tests
             {
                 devices = new List<IGpuDevice>
                 {
-                    new FakeUnknownDevice("unknown-1", "Unknown GPU")
+                    new FakeUnknownDevice("unknown-1", "Unknown GPU", Id)
                 }.AsReadOnly();
                 error = null;
                 return true;
@@ -184,8 +184,8 @@ namespace BlackIceGPUTemp.Tests
                 // Return Discrete first, then Integrated (should still select Discrete)
                 devices = new List<IGpuDevice>
                 {
-                    new FakeDevice("discrete-1", "Discrete GPU"),
-                    new FakeIntegratedDevice("integrated-1", "Integrated GPU")
+                    new FakeDevice("discrete-1", "Discrete GPU", Id),
+                    new FakeIntegratedDevice("integrated-1", "Integrated GPU", Id)
                 }.AsReadOnly();
                 error = null;
                 return true;
@@ -259,15 +259,16 @@ namespace BlackIceGPUTemp.Tests
         private class FakeDevice : IGpuDevice
         {
             public string Id { get; }
-            public string ProviderId => "available-with-devices";
+            public string ProviderId { get; }
             public string Name { get; }
             public GpuVendor Vendor => GpuVendor.Amd;
             public GpuKind Kind => GpuKind.Discrete;
 
-            public FakeDevice(string id, string name)
+            public FakeDevice(string id, string name, string providerId)
             {
                 Id = id;
                 Name = name;
+                ProviderId = providerId;
             }
 
             public bool TryReadTemperature(out TemperatureReading? reading, out string? error, CancellationToken cancellationToken = default)
@@ -281,15 +282,16 @@ namespace BlackIceGPUTemp.Tests
         private class FakeIntegratedDevice : IGpuDevice
         {
             public string Id { get; }
-            public string ProviderId => "available-with-devices";
+            public string ProviderId { get; }
             public string Name { get; }
             public GpuVendor Vendor => GpuVendor.Amd;
             public GpuKind Kind => GpuKind.Integrated;
 
-            public FakeIntegratedDevice(string id, string name)
+            public FakeIntegratedDevice(string id, string name, string providerId)
             {
                 Id = id;
                 Name = name;
+                ProviderId = providerId;
             }
 
             public bool TryReadTemperature(out TemperatureReading? reading, out string? error, CancellationToken cancellationToken = default)
@@ -303,15 +305,16 @@ namespace BlackIceGPUTemp.Tests
         private class FakeUnknownDevice : IGpuDevice
         {
             public string Id { get; }
-            public string ProviderId => "available-with-devices";
+            public string ProviderId { get; }
             public string Name { get; }
             public GpuVendor Vendor => GpuVendor.Amd;
             public GpuKind Kind => GpuKind.Unknown;
 
-            public FakeUnknownDevice(string id, string name)
+            public FakeUnknownDevice(string id, string name, string providerId)
             {
                 Id = id;
                 Name = name;
+                ProviderId = providerId;
             }
 
             public bool TryReadTemperature(out TemperatureReading? reading, out string? error, CancellationToken cancellationToken = default)
@@ -556,7 +559,7 @@ namespace BlackIceGPUTemp.Tests
                 EnumerateCalled = true;
                 devices = new List<IGpuDevice>
                 {
-                    new FakeDevice("device-1", "Fake GPU")
+                    new FakeDevice("device-1", "Fake GPU", Id)
                 }.AsReadOnly();
                 error = null;
                 return true;
@@ -934,7 +937,7 @@ namespace BlackIceGPUTemp.Tests
                 Events.Add("Enumerate");
                 devices = new List<IGpuDevice>
                 {
-                    new FakeDevice("device-1", "Fake GPU")
+                    new FakeDevice("device-1", "Fake GPU", Id)
                 }.AsReadOnly();
                 error = null;
                 return true;
@@ -1009,7 +1012,7 @@ namespace BlackIceGPUTemp.Tests
                 EnumerateCalled = true;
                 devices = new List<IGpuDevice>
                 {
-                    new FakeDevice("device-1", "Fake GPU")
+                    new FakeDevice("device-1", "Fake GPU", Id)
                 }.AsReadOnly();
                 error = null;
                 return true;
@@ -1127,8 +1130,8 @@ namespace BlackIceGPUTemp.Tests
                 // Return Integrated first, then Discrete (to test priority selection)
                 devices = new List<IGpuDevice>
                 {
-                    new FakeIntegratedDevice("integrated-1", "Integrated GPU"),
-                    new FakeDevice("discrete-1", "Discrete GPU")
+                    new FakeIntegratedDevice("integrated-1", "Integrated GPU", Id),
+                    new FakeDevice("discrete-1", "Discrete GPU", Id)
                 }.AsReadOnly();
                 error = null;
                 return true;
@@ -1169,7 +1172,7 @@ namespace BlackIceGPUTemp.Tests
                 EnumerateCalled = true;
                 devices = new List<IGpuDevice>
                 {
-                    new FakeIntegratedDevice("integrated-1", "Integrated GPU")
+                    new FakeIntegratedDevice("integrated-1", "Integrated GPU", Id)
                 }.AsReadOnly();
                 error = null;
                 return true;
@@ -1210,7 +1213,7 @@ namespace BlackIceGPUTemp.Tests
                 EnumerateCalled = true;
                 devices = new List<IGpuDevice>
                 {
-                    new FakeUnknownDevice("unknown-1", "Unknown GPU")
+                    new FakeUnknownDevice("unknown-1", "Unknown GPU", Id)
                 }.AsReadOnly();
                 error = null;
                 return true;
@@ -1252,8 +1255,8 @@ namespace BlackIceGPUTemp.Tests
                 // Return Discrete first, then Integrated (should still select Discrete)
                 devices = new List<IGpuDevice>
                 {
-                    new FakeDevice("discrete-1", "Discrete GPU"),
-                    new FakeIntegratedDevice("integrated-1", "Integrated GPU")
+                    new FakeDevice("discrete-1", "Discrete GPU", Id),
+                    new FakeIntegratedDevice("integrated-1", "Integrated GPU", Id)
                 }.AsReadOnly();
                 error = null;
                 return true;
@@ -1977,6 +1980,12 @@ namespace BlackIceGPUTemp.Tests
             Assert.Equal("available-integrated-discrete", result.ProviderId);
             Assert.Equal("discrete-1", result.DeviceId);
             Assert.Equal("Discrete GPU", result.DeviceName);
+
+            // Verify temperature reading works with the selected device
+            var service = result.HardwareMonitorService!;
+            Assert.True(service.TryReadTemperature(result.ProviderId!, result.DeviceId!, out var reading, out var error, CancellationToken.None));
+            Assert.NotNull(reading);
+            Assert.Null(error);
         }
 
         [Fact]
@@ -1995,6 +2004,12 @@ namespace BlackIceGPUTemp.Tests
             Assert.Equal("available-only-integrated", result.ProviderId);
             Assert.Equal("integrated-1", result.DeviceId);
             Assert.Equal("Integrated GPU", result.DeviceName);
+
+            // Verify temperature reading works with the selected device
+            var service = result.HardwareMonitorService!;
+            Assert.True(service.TryReadTemperature(result.ProviderId!, result.DeviceId!, out var reading, out var error, CancellationToken.None));
+            Assert.NotNull(reading);
+            Assert.Null(error);
         }
 
         [Fact]
@@ -2013,6 +2028,12 @@ namespace BlackIceGPUTemp.Tests
             Assert.Equal("available-only-unknown", result.ProviderId);
             Assert.Equal("unknown-1", result.DeviceId);
             Assert.Equal("Unknown GPU", result.DeviceName);
+
+            // Verify temperature reading works with the selected device
+            var service = result.HardwareMonitorService!;
+            Assert.True(service.TryReadTemperature(result.ProviderId!, result.DeviceId!, out var reading, out var error, CancellationToken.None));
+            Assert.NotNull(reading);
+            Assert.Null(error);
         }
 
         [Fact]
@@ -2031,6 +2052,12 @@ namespace BlackIceGPUTemp.Tests
             Assert.Equal("available-discrete-integrated", result.ProviderId);
             Assert.Equal("discrete-1", result.DeviceId);
             Assert.Equal("Discrete GPU", result.DeviceName);
+
+            // Verify temperature reading works with the selected device
+            var service = result.HardwareMonitorService!;
+            Assert.True(service.TryReadTemperature(result.ProviderId!, result.DeviceId!, out var reading, out var error, CancellationToken.None));
+            Assert.NotNull(reading);
+            Assert.Null(error);
         }
 
         // Lifecycle provider device selection tests
@@ -2051,6 +2078,12 @@ namespace BlackIceGPUTemp.Tests
             Assert.Equal("Discrete GPU", result.DeviceName);
             Assert.NotNull(result.ProviderLifecycle);
             Assert.Same(provider, result.ProviderLifecycle);
+
+            // Verify temperature reading works with the selected device
+            var service = result.HardwareMonitorService!;
+            Assert.True(service.TryReadTemperature(result.ProviderId!, result.DeviceId!, out var reading, out var error, CancellationToken.None));
+            Assert.NotNull(reading);
+            Assert.Null(error);
         }
 
         [Fact]
@@ -2069,6 +2102,12 @@ namespace BlackIceGPUTemp.Tests
             Assert.Equal("Integrated GPU", result.DeviceName);
             Assert.NotNull(result.ProviderLifecycle);
             Assert.Same(provider, result.ProviderLifecycle);
+
+            // Verify temperature reading works with the selected device
+            var service = result.HardwareMonitorService!;
+            Assert.True(service.TryReadTemperature(result.ProviderId!, result.DeviceId!, out var reading, out var error, CancellationToken.None));
+            Assert.NotNull(reading);
+            Assert.Null(error);
         }
 
         [Fact]
@@ -2087,6 +2126,12 @@ namespace BlackIceGPUTemp.Tests
             Assert.Equal("Unknown GPU", result.DeviceName);
             Assert.NotNull(result.ProviderLifecycle);
             Assert.Same(provider, result.ProviderLifecycle);
+
+            // Verify temperature reading works with the selected device
+            var service = result.HardwareMonitorService!;
+            Assert.True(service.TryReadTemperature(result.ProviderId!, result.DeviceId!, out var reading, out var error, CancellationToken.None));
+            Assert.NotNull(reading);
+            Assert.Null(error);
         }
 
         [Fact]
@@ -2105,6 +2150,12 @@ namespace BlackIceGPUTemp.Tests
             Assert.Equal("Discrete GPU", result.DeviceName);
             Assert.NotNull(result.ProviderLifecycle);
             Assert.Same(provider, result.ProviderLifecycle);
+
+            // Verify temperature reading works with the selected device
+            var service = result.HardwareMonitorService!;
+            Assert.True(service.TryReadTemperature(result.ProviderId!, result.DeviceId!, out var reading, out var error, CancellationToken.None));
+            Assert.NotNull(reading);
+            Assert.Null(error);
         }
     }
 }
