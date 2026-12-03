@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading;
 using BlackIceGPUTemp.Monitoring.Abstractions;
 
@@ -117,14 +118,14 @@ namespace BlackIceGPUTemp.Monitoring
 
                         if (devices != null && devices.Count > 0)
                         {
-                            var firstDevice = devices[0];
-                            var monitorService = new HardwareMonitorService(firstDevice);
+                            var selectedDevice = SelectPreferredDevice(devices);
+                            var monitorService = new HardwareMonitorService(selectedDevice);
 
                             return new GpuMonitoringInitializationResult(
                                 monitorService,
                                 provider.Id,
-                                firstDevice.Id,
-                                firstDevice.Name,
+                                selectedDevice.Id,
+                                selectedDevice.Name,
                                 lifecycleProvider);
                         }
                         else
@@ -186,14 +187,14 @@ namespace BlackIceGPUTemp.Monitoring
 
                     if (devices != null && devices.Count > 0)
                     {
-                        var firstDevice = devices[0];
-                        var monitorService = new HardwareMonitorService(firstDevice);
+                        var selectedDevice = SelectPreferredDevice(devices);
+                        var monitorService = new HardwareMonitorService(selectedDevice);
 
                         return new GpuMonitoringInitializationResult(
                             monitorService,
                             provider.Id,
-                            firstDevice.Id,
-                            firstDevice.Name);
+                            selectedDevice.Id,
+                            selectedDevice.Name);
                     }
                 }
             }
@@ -218,6 +219,31 @@ namespace BlackIceGPUTemp.Monitoring
             }
 
             return new GpuMonitoringInitializationResult("No GPU providers are available.");
+        }
+
+        /// <summary>
+        /// Selects the preferred GPU device from the enumerated list.
+        /// Priority: Discrete > Integrated > Unknown.
+        /// Within the same kind, preserves the original enumeration order.
+        /// </summary>
+        private static IGpuDevice SelectPreferredDevice(IReadOnlyList<IGpuDevice> devices)
+        {
+            // First, try to find a Discrete GPU
+            var discreteDevice = devices.FirstOrDefault(d => d.Kind == GpuKind.Discrete);
+            if (discreteDevice != null)
+            {
+                return discreteDevice;
+            }
+
+            // Then, try to find an Integrated GPU
+            var integratedDevice = devices.FirstOrDefault(d => d.Kind == GpuKind.Integrated);
+            if (integratedDevice != null)
+            {
+                return integratedDevice;
+            }
+
+            // Finally, return the first Unknown device (or first device if all are Unknown)
+            return devices[0];
         }
     }
 }
